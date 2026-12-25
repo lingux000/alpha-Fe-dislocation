@@ -36,8 +36,8 @@ variable ybox equal $(v_py*v_ycell)
 variable zbox equal $(v_pz*v_zcell)
 
 # Dislocation core position, small shift to avoid an atomic column
-variable xdis equal $(v_xbox/2+v_px*0.005)
-variable ydis equal $(v_ybox/2+v_py*0.005)
+variable xdis equal $(v_xbox/2-v_px*0.005)
+variable ydis equal $(v_ybox/2-v_py*0.005)
 
 # b = a0/2[111] projected onto the new x/y/z axes
 variable bx equal "(v_a0/2)*(v_x1+v_x2+v_x3)/sqrt(v_x1^2+v_x2^2+v_x3^2)"

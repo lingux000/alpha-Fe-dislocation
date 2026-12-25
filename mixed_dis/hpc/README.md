@@ -12,12 +12,12 @@ mkdir -p logs
 
 H 阶段的 Slurm 任务不依赖 Python：它用 `bash`、`awk` 和 `sed` 读 tasklist、逐个设置临时目录并运行 LAMMPS。`run_site.py` 只用于本地小样本测试。
 
-## 当前状态（2026-12-23）
+## 当前状态（2026-12-25，芯偏移符号修正后）
 
 - 16 个角度的 reference 和 baseline 已完成，`reference/energies.json` 状态为 `cluster_recomputed`。
 - 旧 H 结果只保存了弛豫后的总能量和插氢前坐标；已归档到 `withH/<id>/results_pre_relaxed/`，不要再使用。
 - 当前 `withH/<id>/results/` 为空，等待本次 H 重算。
-- 本地已生成全量 tasklist：`hpc/tasklist.csv` 共 **584 块、11,566 个位点**（按 DXA `xc/yc` 重新取点）。
+- 16 个角度已按 `-0.005` 偏移重建 baseline 输入和 model；旧 baseline 输出、旧 DXA/sites/chunks/results 已清除。需先在超算重跑 baseline，再重新生成 DXA、`xc/yc`、sites 和 `hpc/tasklist.csv`。
 
 ## 1. 体相参考能量（已完成）
 
@@ -74,7 +74,7 @@ python common/tools/split_sites.py --chunk-size 20
 当前结果应为：
 
 ```text
-hpc/tasklist.csv: 584 tasks, 11,566 sites
+hpc/tasklist.csv: 待 baseline 重跑后重新生成
 16 angles
 ```
 

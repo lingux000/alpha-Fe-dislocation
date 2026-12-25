@@ -130,8 +130,8 @@ def make_geometry(case_id, u, v, a0=A0):
     xbox = px * xcell
     ybox = py * ycell
     zbox = pz * zcell
-    xdis = xbox / 2.0 + px * 0.005
-    ydis = ybox / 2.0 + py * 0.005
+    xdis = xbox / 2.0 - px * 0.005
+    ydis = ybox / 2.0 - py * 0.005
     bx, by, bz = b_components(a0, x, y, z)
     return CaseGeometry(
         id=str(case_id), u=u, v=v, theta_deg=theta,

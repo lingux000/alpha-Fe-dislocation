@@ -2,22 +2,38 @@
 
 > 文件夹和 case id 已从旧的 `00–09` 改为稳定的 `u<u>_v<v>` 形式，例如 `u0_v-1`、`u1_v0`。旧编号对照见 `analysis/id_mapping_old_to_new.csv`。
 
-## 当前状态（2026-12-23 修正后）
+## 当前状态（2026-12-25，芯偏移符号修正后）
 
-- 16 个角度的 reference、baseline、`relaxed0_ref.data`、`Edis.txt` 和 `sites.csv` 都已就绪。
-- 旧 H 阶段只保存了弛豫后的总能量，结果中的 `x,y,z` 是插氢前候选位点，没有保存 H 的最终坐标。旧结果已归档：
+- 16 个角度的 `geometry.py`、`geometry.in.tpl` 已统一改为 **`xdis = xbox/2 - px*0.005`、
+  `ydis = ybox/2 - py*0.005`**；新 `model.lmp` 已本地重建。
+  `baseline/u1_v0/model.lmp` 与 `test_screw_center/baseline/screw_center_neg/model.lmp`
+  逐字节一致。
+- `u1_v0` 直接复用同模型测试的 baseline 输出，DXA 得到
+  `xc=72.3094, yc=69.9909`，重新取点 219 个。
+- 其余 15 个角度的旧 `relaxed0_ref.data/.dump`、`Edis.txt`、旧 DXA 表、旧 sites/chunks/results
+  已清除；需要把新 `model.lmp` 上传超算重跑 baseline。baseline 回来后再执行
+  DXA → `xc/yc` → `find_sites` → `split_sites`。
+- `analysis/dxa/`、`hpc/tasklist.csv` 目前不完整，等待新的 baseline 后统一重建。
+- 旧 H 结果已清除，`withH/*/results/` 当前为空；`withH/u1_v0/sites.csv` 已生成。
 
-  - `withH/<id>/results_pre_relaxed/`
-  - `analysis/_pre_relaxed_20261223/`
-- 当前 H 脚本已改为保存弛豫后的 `x_H,y_H,z_H`。HPC 结果表头是：
+### 超算 baseline 重跑后
 
-  ```text
-  angle,kind,idx,x,y,z,E_dis_H,status,x_H,y_H,z_H
-  ```
+```powershell
+# 对每个角度（示例 u0_v-1）
+& "D:\anaconda\python.exe" common\tools\run_dxa_export.py --root . --angle u0_v-1
+python common\tools\update_core_from_dxa.py --root . --angle u0_v-1 --table analysis\dxa\u0_v-1_dxa.csv
+python common\tools\find_sites.py --angle u0_v-1
+# 全部角度完成后
+python common\tools\split_sites.py --chunk-size 20
+```
 
-  `x,y,z` 仅作插氢前溯源，画图/汇总只能用 `x_H,y_H,z_H`；`r_final` 和 `Eb` 在本地由最终坐标计算，不写回 HPC 原始结果。
-- 全量 16 角度 H 重算 tasklist 已生成：`hpc/tasklist.csv` 共 600 块、11,820 个位点。今晚在超算上提交后，结果写入 `withH/<id>/results/`。
-- 旧的插氢前结果绝不能用于 landscape 或写入 summary；`collect_max.py`、`plot_eb_landscape_mixed.py` 缺少 `x_H` 会直接报错。
+HPC 结果表头仍为：
+
+```text
+angle,kind,idx,x,y,z,E_dis_H,status,x_H,y_H,z_H
+```
+
+`x,y,z` 仅作插氢前溯源，画图/汇总只能用 `x_H,y_H,z_H`。
 
 ### 补充图表
 
