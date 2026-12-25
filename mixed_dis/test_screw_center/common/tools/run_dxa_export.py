@@ -9,9 +9,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import warnings
 from pathlib import Path
 
 import numpy as np
+
+warnings.filterwarnings("ignore", message=".*OVITO.*PyPI")
+
 from ovito.io import import_file
 from ovito.modifiers import DislocationAnalysisModifier
 
