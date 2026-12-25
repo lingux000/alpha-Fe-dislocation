@@ -1,0 +1,43 @@
+#-----------cut out a cylinder------------------
+region rgdel	cylinder z $(v_xdis) $(v_ydis) 150 INF INF units box side out
+delete_atoms region rgdel
+balance 1.05 shift xyz 100 1.05  #balance CPU loads after deleting atoms
+
+#-----------add H atoms------------------------
+region rgadd	cylinder z $(v_xdis) $(v_ydis-11) 10 INF INF units box side in
+create_atoms 2 single 166.401549 188.604695 5.186932 units box
+
+#-----------fix boundary atoms-----------------
+region rgshell	cylinder z $(v_xdis) $(v_ydis) 140 INF INF units box side out
+group gpshell region rgshell
+group gpfree subtract all gpshell
+fix fixshell gpshell setforce 0.0 0.0 0.0
+velocity gpshell create 0 12345 units box
+set group gpshell type 3
+
+#--------------general settings--------------------
+reset_timestep 0
+compute	Eatom all pe/atom   #compute per-atom energy
+compute Esum all reduce sum c_Eatom
+
+# ---------- Set up thermos --------------------- 
+thermo 100
+thermo_style custom step temp c_Esum v_nH pxx pyy pzz lx ly lz
+thermo_modify flush yes lost warn
+
+#-----------minimization------------------------
+#fix fixmini all box/relax  x 0 y 0 z 0 nreset 10 vmax 0.01 
+run 0
+write_dump all custom relaxed00.lmp mass type xs ys zs c_Eatom
+minimize 0 1e-4 10000 10000
+
+#unfix fixmini
+write_dump all custom relaxed0.lmp mass type xs ys zs c_Eatom
+
+
+
+
+
+
+
+

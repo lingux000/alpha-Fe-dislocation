@@ -1,0 +1,14 @@
+# ---------- Fe_base minimization ------------------------
+reset_timestep 0
+compute Eatom all pe/atom
+compute Esum all reduce sum c_Eatom
+
+thermo 100
+thermo_style custom step temp c_Esum pxx pyy pzz lx ly lz
+thermo_modify flush yes lost warn
+
+run 0
+minimize 0 1e-4 10000 10000
+
+variable etot equal c_Esum
+print "EBULK $(v_etot)" file Ebulk.txt

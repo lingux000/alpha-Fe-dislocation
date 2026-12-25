@@ -1,0 +1,20 @@
+# ---------- Fe_base_H reference (one H) -----------------
+clear
+units metal
+dimension 3
+boundary p p p
+atom_style atomic
+atom_modify map array
+
+variable a0 equal 2.8553
+
+region box block 0 1 0 1 0 1 units box
+create_box 2 box
+
+group gpFe type 1
+group gpH type 2
+variable nFe equal "count(gpFe)"
+variable nH equal "count(gpH)"
+
+pair_style eam/fs
+pair_coeff * * "../../common/potential/PotentialB_Mod3_H3.fs" Fe H

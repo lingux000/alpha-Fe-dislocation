@@ -1,0 +1,18 @@
+# ---------- Initialize simulation (H batch scratch) ----
+clear
+units metal
+dimension 3
+boundary p p p
+atom_style atomic
+atom_modify map array
+
+region box block 0 1 0 1 0 1 units box
+create_box 3 box
+
+group gpH type 2
+group gpFe type 1
+variable nH equal "count(gpH)"
+variable nFe equal "count(gpFe)"
+
+pair_style eam/fs
+pair_coeff * * "PotentialB_Mod3_H3.fs" Fe H Fe

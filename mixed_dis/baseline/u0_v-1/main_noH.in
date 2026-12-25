@@ -1,0 +1,5 @@
+include init.in
+include geometry.in
+include load_model.in
+include minimize_noH.in
+print "All done!"

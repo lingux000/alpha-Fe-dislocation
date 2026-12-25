@@ -1,0 +1,2 @@
+# Load the same relaxed reference structure used by find_sites.py
+read_data relaxed0_ref.data add append

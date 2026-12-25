@@ -1,0 +1,41 @@
+#create Fe_base model using atomsk
+# ----------- bulk parameter -----------
+variable a0         equal 2.8553
+variable elem       string 'Fe'
+variable type       string 'bcc'
+
+
+variable u1 equal 1
+variable u2 equal 0
+variable u3 equal 0
+
+variable v1 equal 0
+variable v2 equal 1
+variable v3 equal 0
+                  
+variable w1 equal 0
+variable w2 equal 0
+variable w3 equal 1
+
+variable u equal v_a0*sqrt(v_u1^2+v_u2^2+v_u3^2)
+variable v equal v_a0*sqrt(v_v1^2+v_v2^2+v_v3^2)
+variable w equal v_a0*sqrt(v_w1^2+v_w2^2+v_w3^2)
+
+variable xcell equal 10
+variable ycell equal 10
+variable zcell equal 10
+
+variable xbox equal $(v_u*v_xcell)
+variable ybox equal $(v_v*v_ycell)
+variable zbox equal $(v_w*v_zcell)
+
+# ---------- Create Fe_box using atomsk ----------
+shell atomsk --create bcc ${a0} ${elem}				           		&
+orient 				                                           		&
+[${u1}${u2}${u3}] 				                               		&
+[${v1}${v2}${v3}]				                               		&
+[${w1}${w2}${w3}]				                               		&
+-duplicate ${xcell} ${ycell} ${zcell} 				           		&
+-wrap -ow model.lmp
+
+read_data model.lmp add append

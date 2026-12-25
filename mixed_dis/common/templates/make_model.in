@@ -1,0 +1,4 @@
+include init.in
+include geometry.in
+include build.in
+print "Model generation done!"

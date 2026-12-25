@@ -1,0 +1,4 @@
+include init.in
+read_data model.lmp add append
+include minimize.in
+print "All done!"

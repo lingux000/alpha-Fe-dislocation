@@ -1,0 +1,18 @@
+# ---------- Initialize Simulation ----------
+clear
+units metal
+dimension 3
+boundary p p p
+atom_style atomic
+atom_modify map array 
+
+# ---------- define box ----------
+region box block 0 1 0 1 0 1 units box
+create_box 1 box
+
+group gpFe type 1
+variable nFe equal "count(gpFe)" 
+
+# ---------- Define Interatomic Potential ----------
+pair_style eam/fs
+pair_coeff * * "C:\Users\32805\Desktop\MD\PotentialB_Mod3_H3.fs" Fe 

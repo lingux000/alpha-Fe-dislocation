@@ -1,0 +1,52 @@
+#create an anisotropic dislocation model using atomsk
+#------------bulk parameter-----------------
+variable a0 		equal 	2.8553
+variable elem 		string 	'Fe'
+variable type   	string  'bcc'
+variable burgers 	equal 	$(v_a0*sqrt(3)/2)
+variable possion 	equal 	0.29 
+
+#basis vector
+variable u1 equal 1
+variable u2 equal 1
+variable u3 equal 1
+
+variable v1 equal 1
+variable v2 equal -1
+variable v3 equal 0
+                  
+variable w1 equal 1
+variable w2 equal 1
+variable w3 equal -2
+
+#basis norm
+variable u equal v_a0*sqrt(v_u1^2+v_u2^2+v_u3^2)/2
+variable v equal v_a0*sqrt(v_v1^2+v_v2^2+v_v3^2)
+variable w equal v_a0*sqrt(v_w1^2+v_w2^2+v_w3^2)
+
+#box size in A
+variable xcell equal ceil(350/v_u)
+variable ycell equal ceil(350/v_v)
+variable zcell equal 1
+
+#box size in basis norm
+variable xbox equal $(v_u*v_xcell)
+variable ybox equal $(v_v*v_ycell)
+variable zbox equal $(v_w*v_zcell)
+
+#location of the dislocation, add a small shift to avoid singularity in atomsk displacement
+variable xdis equal $(v_xbox/2+v_u*0.5/100)
+variable ydis equal $(v_ybox/2+v_v*0.5/100)
+
+#------------create dislocation using atomsk-----------------
+shell atomsk --create bcc ${a0} ${elem}				           		&
+orient 				                                           		&
+[${u1}${u2}${u3}] 				                               		&
+[${v1}${v2}${v3}]				                               		&
+[${w1}${w2}${w3}]				                               		&
+-duplicate ${xcell} ${ycell} ${zcell} 				           		&
+-prop Cij_${u1}${u2}${u3}_${v1}${v2}${v3}_${w1}${w2}${w3}.txt  		&
+-disloc $(v_xdis) $(v_ydis) edge_add Z Y $(v_burgers) $(v_possion) 	&
+-wrap -ow model.lmp
+
+read_data model.lmp add append

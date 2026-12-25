@@ -1,0 +1,2 @@
+# Load the model.lmp generated locally by Atomsk
+read_data model.lmp add append

@@ -1,0 +1,45 @@
+# 大型模拟数据与压缩包
+*.zip
+*.lmp
+*.data
+*.dump
+*.fs
+*.pkl
+*.npy
+*.npz
+
+# 运行日志与临时输出
+*.log
+*.lammps
+*.err
+*.out
+*.tmp
+*.bak
+__pycache__/
+*.pyc
+
+# 生成的图片 / 图表
+*.png
+*.jpg
+*.jpeg
+*.fig
+
+# 结果与临时目录（任意层级）
+results/
+chunks/
+scratch/
+logs/
+landscapes/
+
+# 编辑器 / 系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# CSV 默认视为结果，只保留少量输入表
+*.csv
+!angles.csv
+!sites.csv
+!tasklist.csv
+!id_mapping_old_to_new.csv

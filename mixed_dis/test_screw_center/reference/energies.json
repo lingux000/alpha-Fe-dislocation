@@ -1,0 +1,6 @@
+{
+  "EBULK": -8025.96461069005,
+  "EBULK_H": -8028.04249061099,
+  "status": "cluster_recomputed",
+  "note": "Recomputed with the cluster LAMMPS 2Aug2023-openmpi environment."
+}

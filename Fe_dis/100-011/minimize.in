@@ -1,0 +1,56 @@
+#-----------cut out a cylinde------------------
+region rgdel	cylinder z $(v_xdis) $(v_ydis) 150 INF INF units box side out
+delete_atoms region rgdel
+balance 1.05 shift xyz 100 1.05 
+
+#-----------add H atoms------------------------
+region rgadd	cylinder z $(v_xdis) $(v_ydis-11) 10 INF INF units box side in
+#create_atoms 2 random 1 12345 rgadd
+
+#-----------fix boundary atoms-----------------
+region rgshell	cylinder z $(v_xdis) $(v_ydis) 140 INF INF units box side out
+group gpshell region rgshell
+group gpfree subtract all gpshell
+fix fixshell gpshell setforce 0.0 0.0 0.0
+velocity gpshell create 0 12345 units box
+set group gpshell type 3
+
+#--------------general settings--------------------
+reset_timestep 0
+compute	Eatom all pe/atom
+compute Esum all reduce sum c_Eatom
+
+compute str all stress/atom NULL
+compute strsum all reduce sum c_str[1]
+compute voro all voronoi/atom
+compute vorosum all reduce sum c_voro[1]
+
+variable str1 atom c_str[1]/c_voro[1]/1e4 
+variable str2 atom c_str[2]/c_voro[1]/1e4 
+variable str3 atom c_str[3]/c_voro[1]/1e4 
+variable str4 atom c_str[4]/c_voro[1]/1e4 
+variable str5 atom c_str[5]/c_voro[1]/1e4 
+variable str6 atom c_str[6]/c_voro[1]/1e4 
+variable str7 atom (c_str[1]+c_str[2]+c_str[3])/c_voro[1]/3e4 
+
+# ---------- Set up thermos --------------------- 
+thermo 100
+thermo_style custom step temp c_Esum v_nH c_strsum c_vorosum pxx pyy pzz lx ly lz
+thermo_modify flush yes lost warn
+
+#-----------minimization------------------------
+#fix fixmini all box/relax  x 0 y 0 z 0 nreset 10 vmax 0.01 
+run 0
+write_dump all custom relaxed00.lmp mass type x y z c_Eatom v_str1 v_str2 v_str3 v_str4 v_str5 v_str6 v_str7
+minimize 0 1e-4 10000 10000
+
+#unfix fixmini
+write_dump all custom relaxed0.lmp mass type x y z c_Eatom v_str1 v_str2 v_str3 v_str4 v_str5 v_str6 v_str7
+
+
+
+
+
+
+
+
