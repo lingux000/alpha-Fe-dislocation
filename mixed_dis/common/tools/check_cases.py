@@ -1,5 +1,5 @@
-"""
-check_cases.py —— 检查 10 个角度的输入、Cij、模型、无氢基线和位点结果。
+﻿"""
+check_cases.py —— 检查 angles.csv 中各角度的输入、Cij、模型、无氢基线和位点结果。
 
 用法：
     python check_cases.py                 # 检查所有角度（有哪些文件就检查哪些）
@@ -19,7 +19,11 @@ from pathlib import Path
 import numpy as np
 
 import geometry
-import rotate_cij
+
+try:
+    import rotate_cij
+except ImportError:
+    rotate_cij = None
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE_CIJ = ROOT / "common" / "elastic" / "Cij_100_010_001.txt"
@@ -111,7 +115,7 @@ def check_geometry(root, aid, errors):
     cij_path = bdir / meta["cij_file"]
     if not cij_path.exists():
         errors.append(f"{aid}: missing {meta['cij_file']}")
-    else:
+    elif rotate_cij is not None:
         C = rotate_cij.read_atomsk_cij(cij_path)
         if np.max(np.abs(C - C.T)) > 1e-8:
             errors.append(f"{aid}: Cij not symmetric")

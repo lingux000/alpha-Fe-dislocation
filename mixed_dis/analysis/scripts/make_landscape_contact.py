@@ -1,10 +1,10 @@
-"""
+﻿"""
 make_landscape_contact.py —— 将 16 个角度的 all-z 芯区 map 拼成 16:9 PPT 画幅。
 
 版面：6 列 × 3 行；前 16 格按 θ 从小到大放角度图，右下角只保留一条收窄的 shared colorbar。
 每个面板标题为“角度 + 约化晶向 [u v w]”，晶向取
-analysis/slip_plane_16_reduced_vectors.csv 中的 red_x,red_y,red_z。
-输出：analysis/landscape_16angles_ppt.png（13.333 × 7.5 in，300 dpi）
+analysis/reference/slip_plane_16_reduced_vectors.csv 中的 red_x,red_y,red_z。
+输出：analysis/figures/landscape_16angles_ppt.png（13.333 × 7.5 in，300 dpi）
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import colorbar, colors, cm
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 # 单图数据点颜色仍按原来的 -0.6 .. 0.6 eV 绝对映射，不做重标定。
 VMIN, VMAX = -0.60, 0.60
 # 只裁切色条的显示范围：红色（0 .. 0.45）比蓝色（-0.20 .. 0）更长。
@@ -28,7 +28,7 @@ CBAR_TICKS = [-0.20, 0.0, 0.20, 0.40]
 
 
 def load_reduced_directions():
-    path = ROOT / "analysis" / "slip_plane_16_reduced_vectors.csv"
+    path = ROOT / "analysis" / "reference" / "slip_plane_16_reduced_vectors.csv"
     directions = {}
     with open(path, newline="", encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
@@ -57,7 +57,7 @@ def main():
     for i, a in enumerate(angles):
         aid = a["id"]
         theta = float(a["theta_deg"])
-        img = Image.open(ROOT / "analysis" / "landscapes" / f"eb_landscape_{aid}_allz.png")
+        img = Image.open(ROOT / "analysis" / "figures" / "landscapes" / f"eb_landscape_{aid}_allz.png")
         img = img.crop(crop)
         ax = fig.add_subplot(gs[i // 6, i % 6])
         ax.imshow(np.asarray(img))
@@ -83,7 +83,7 @@ def main():
     for tick in CBAR_TICKS[1:-1]:
         cb.ax.axhline(tick, color="black", linewidth=0.7)
 
-    out = ROOT / "analysis" / "landscape_16angles_ppt.png"
+    out = ROOT / "analysis" / "figures" / "landscape_16angles_ppt.png"
     fig.savefig(out, dpi=300, facecolor="white")
     plt.close(fig)
     print(out)

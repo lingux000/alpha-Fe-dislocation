@@ -1,4 +1,0 @@
-include init_H.in
-include load_relaxed.in
-include minimize_H.in
-print "All done!"

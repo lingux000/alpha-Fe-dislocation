@@ -1,0 +1,12 @@
+﻿u,v,theta_deg,pz_A,zcell,estimated_sites,priority,note,added
+8,1,10.02,13.39,1,1138,high,"near 0 deg, can replace -10 with (7,-1)",yes
+7,-1,-11.42,11.77,2,1001,high,"near -10 deg, cheaper than (8,-1)",yes
+3,2,43.31,10.2,2,867,high,fills +35..+55 gap,yes
+3,-2,-43.31,10.2,2,867,high,fills -55..-35 gap,yes
+1,-4,-79.98,4.73,4,402,medium,"near edge, cheap side",yes
+1,4,79.98,14.2,1,1207,medium,"near edge, more expensive side",yes
+5,-2,-29.5,4.73,4,402,optional,cheap negative-side filler,no
+5,2,29.5,14.2,1,1207,optional,positive-side filler,no
+3,1,25.24,16.4,1,1394,optional,"exact +25, expensive",no
+3,-1,-25.24,16.4,1,1394,optional,"exact -25, expensive",no
+8,-1,-10.02,40.18,1,3415,expensive,"exact -10, long period",no

@@ -37,7 +37,7 @@ sbatch reference.slurm
 下载回本地后更新 `reference/energies.json`：
 
 ```powershell
-python common/tools/update_references.py
+python common/tools/build_reference_energies.py
 ```
 
 ## 2. 无氢基线（已完成）

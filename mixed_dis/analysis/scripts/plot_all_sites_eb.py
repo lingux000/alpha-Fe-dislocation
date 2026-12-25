@@ -1,4 +1,4 @@
-"""
+﻿"""
 plot_all_sites_eb.py —— 全部 H 位点的 Eb vs θ 分布，叠加每个角度的最大值。
 """
 
@@ -13,14 +13,14 @@ import matplotlib.pyplot as plt
 from matplotlib.font_manager import FontProperties
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FONT = FontProperties(fname=r"C:\Windows\Fonts\msyh.ttc")
 LEGEND_FONT = FontProperties(fname=r"C:\Windows\Fonts\msyh.ttc", size=8)
 
 
 def main():
-    all_rows = list(csv.DictReader(open(ROOT / "analysis" / "all_results.csv", encoding="utf-8-sig")))
-    summary = list(csv.DictReader(open(ROOT / "analysis" / "summary_max.csv", encoding="utf-8-sig")))
+    all_rows = list(csv.DictReader(open(ROOT / "analysis" / "results" / "all_results.csv", encoding="utf-8-sig")))
+    summary = list(csv.DictReader(open(ROOT / "analysis" / "results" / "summary_max.csv", encoding="utf-8-sig")))
 
     theta = np.array([float(r["theta_deg"]) for r in all_rows])
     eb = np.array([float(r["Eb"]) for r in all_rows])
@@ -48,7 +48,7 @@ def main():
     ax.legend(loc="lower center", prop=LEGEND_FONT, markerscale=2)
     ax.set_xticks(range(-90, 91, 30))
     fig.tight_layout()
-    out = ROOT / "analysis" / "fig_all_sites_vs_theta.png"
+    out = ROOT / "analysis" / "figures" / "fig_all_sites_vs_theta.png"
     fig.savefig(out, dpi=220)
     plt.close(fig)
     print(out)

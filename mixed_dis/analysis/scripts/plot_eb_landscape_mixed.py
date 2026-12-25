@@ -1,19 +1,19 @@
-"""
+﻿"""
 plot_eb_landscape_mixed.py —— 按旧 111-110 的风格画每个角度的 H 结合能芯区地图。
 
 数据来源：
-    analysis/all_results.csv          # 必须含 x_H,y_H,z_H,r_final
+    analysis/results/all_results.csv          # 必须含 x_H,y_H,z_H,r_final
     baseline/<id>/relaxed0_ref.data
     baseline/<id>/case.json
 
 彩色点是弛豫后的 H 最终坐标，禁止使用插氢前的 sites.csv 坐标。
 
 输出（只生成 all-z 版本）：
-    analysis/landscapes/eb_landscape_<id>_allz.png
+    analysis/figures/landscapes/eb_landscape_<id>_allz.png
 
 用法：
-    python analysis/plot_eb_landscape_mixed.py
-    python analysis/plot_eb_landscape_mixed.py --angles u0_v-1,u1_v0,u2_v1
+    python analysis/scripts/plot_eb_landscape_mixed.py
+    python analysis/scripts/plot_eb_landscape_mixed.py --angles u0_v-1,u1_v0,u2_v1
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ import numpy as np
 from matplotlib.colors import Normalize
 from matplotlib.patches import Circle
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "common" / "tools"))
 from find_sites import read_lammps_data, core_center
 
@@ -171,13 +171,13 @@ def main():
     ap.add_argument("--vmax", type=float, default=VMAX)
     args = ap.parse_args()
 
-    all_rows = read_results(ROOT / "analysis" / "all_results.csv")
+    all_rows = read_results(ROOT / "analysis" / "results" / "all_results.csv")
     angles = sorted({r["angle"] for r in all_rows})
     if args.angles:
         wanted = {x.strip() for x in args.angles.split(",")}
         angles = [a for a in angles if a in wanted]
 
-    outdir = ROOT / "analysis" / "landscapes"
+    outdir = ROOT / "analysis" / "figures" / "landscapes"
     outdir.mkdir(parents=True, exist_ok=True)
 
     for aid in angles:

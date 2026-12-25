@@ -1,5 +1,5 @@
-"""
-update_references.py —— 读取超算算出的 Ebulk.txt / Ebulk_H.txt，更新 energies.json。
+﻿"""
+build_reference_energies.py —— 从 Fe_base / Fe_base_H 的 Ebulk.txt、Ebulk_H.txt 得到参考能量，写入 energies.json，供结合能计算使用。
 """
 
 from __future__ import annotations

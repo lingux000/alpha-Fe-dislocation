@@ -1,8 +1,8 @@
-"""
+﻿"""
 run_dxa_export.py —— 用 OVITO Python 模块对弛豫结构做 DXA，并导出与 OVITO 表格同列名的 CSV。
 
 需要 OVITO Python 环境运行（例如 ovito-venv 的 python），普通系统 Python 不可用。
-输出默认：analysis/dxa/<angle>_dxa.csv
+输出默认：analysis/results/dxa/<angle>_dxa.csv
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def main():
     reference = (Path(args.reference) if args.reference
                  else root / "baseline" / args.angle / "relaxed0_ref.data")
     out = (Path(args.out) if args.out
-           else root / "analysis" / "dxa" / f"{args.angle}_dxa.csv")
+           else root / "analysis" / "results" / "dxa" / f"{args.angle}_dxa.csv")
     out.parent.mkdir(parents=True, exist_ok=True)
 
     pipeline = import_file(str(reference))

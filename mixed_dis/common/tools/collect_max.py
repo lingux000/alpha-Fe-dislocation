@@ -1,4 +1,4 @@
-"""
+﻿"""
 collect_max.py —— 汇总每个角度的最大氢俘获能。
 
 Eb = (EBULK_H - EBULK) - (E_DIS_H - EDIS)
@@ -149,7 +149,7 @@ def main():
         else:
             print(f"{aid}: no completed H results")
 
-    outdir = root / "analysis"
+    outdir = root / "analysis" / "results"
     outdir.mkdir(exist_ok=True)
     if rows_out:
         with open(outdir / "summary_max.csv", "w", newline="", encoding="utf-8-sig") as f:

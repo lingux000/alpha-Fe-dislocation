@@ -1,4 +1,4 @@
-# 体相参考能量
+﻿# 体相参考能量
 
 这是无位错 Fe 和 Fe+H 两个 2000 原子参考算例，用于结合能公式中的
 
@@ -24,7 +24,7 @@ reference/Fe_base_H/main.in
 分别得到 `Ebulk.txt`、`Ebulk_H.txt`，然后在本地项目根目录执行：
 
 ```powershell
-python common/tools/update_references.py
+python common/tools/build_reference_energies.py
 ```
 
 这样公式中的四个能量

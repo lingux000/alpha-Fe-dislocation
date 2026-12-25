@@ -1,4 +1,4 @@
-"""
+﻿"""
 plot_max_vs_theta.py —— 画每个角度最大氢俘获能随角度变化的散点图。
 """
 
@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.font_manager import FontProperties
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
@@ -21,7 +21,7 @@ def main():
     ap.add_argument("--root", default=str(ROOT))
     args = ap.parse_args()
     root = Path(args.root).resolve()
-    rows = list(csv.DictReader(open(root / "analysis" / "summary_max.csv", encoding="utf-8-sig")))
+    rows = list(csv.DictReader(open(root / "analysis" / "results" / "summary_max.csv", encoding="utf-8-sig")))
     rows.sort(key=lambda r: float(r["theta_deg"]))
     theta = [float(r["theta_deg"]) for r in rows]
     vals = [float(r["max_Eb_eV"]) for r in rows]
@@ -42,7 +42,7 @@ def main():
     ax.grid(alpha=0.25)
     ax.axhline(0, color="#90A4AE", linewidth=0.8, linestyle="--")
     fig.tight_layout()
-    out = root / "analysis" / "eb_max_vs_theta.png"
+    out = root / "analysis" / "figures" / "eb_max_vs_theta.png"
     fig.savefig(out, dpi=220)
     plt.close(fig)
     print(out)
