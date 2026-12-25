@@ -111,8 +111,8 @@ common/tools/update_core_from_dxa.py
 
 差约 `0.015 Å`。这解释了之前看到的芯坐标细微差别；现在统一采用 3.17.2 的结果。
 16 个角度的 `geometry.py`/模板现在都已改为 `-0.005` 偏移；旧 `+0.005` 的 relaxed 输出、DXA 表、
-`xc/yc`、sites/chunks/results 已清除。`u1_v0` 复用同模型测试的 baseline，DXA 结果为
-`xc=72.3094, yc=69.9909`；其余 15 个角度需重跑 baseline 后再按同一流程生成 DXA 表和 `xc/yc`。
+`xc/yc`、sites/chunks/results 已全部清除。16 个角度都需要用新 `model.lmp` 重跑 baseline，
+之后按同一流程生成 DXA 表、`xc/yc` 和位点。
 
 ## 6. 运行方式
 

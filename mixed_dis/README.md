@@ -8,13 +8,11 @@
   `ydis = ybox/2 - py*0.005`**；新 `model.lmp` 已本地重建。
   `baseline/u1_v0/model.lmp` 与 `test_screw_center/baseline/screw_center_neg/model.lmp`
   逐字节一致。
-- `u1_v0` 直接复用同模型测试的 baseline 输出，DXA 得到
-  `xc=72.3094, yc=69.9909`，重新取点 219 个。
-- 其余 15 个角度的旧 `relaxed0_ref.data/.dump`、`Edis.txt`、旧 DXA 表、旧 sites/chunks/results
-  已清除；需要把新 `model.lmp` 上传超算重跑 baseline。baseline 回来后再执行
-  DXA → `xc/yc` → `find_sites` → `split_sites`。
-- `analysis/dxa/`、`hpc/tasklist.csv` 目前不完整，等待新的 baseline 后统一重建。
-- 旧 H 结果已清除，`withH/*/results/` 当前为空；`withH/u1_v0/sites.csv` 已生成。
+- 16 个角度全部不复用旧 baseline；旧的 `relaxed0_ref.data/.dump`、`Edis.txt`、旧 DXA 表、
+  旧 `xc/yc`、旧 sites/chunks/results 已全部清除。
+- 需要把新 `model.lmp` 和输入上传超算，**16 个角度全部重新运行 baseline**；baseline
+  回来后再统一执行 DXA → `xc/yc` → `find_sites` → `split_sites`。
+- `analysis/dxa/`、`hpc/tasklist.csv` 目前为空，等待新的 baseline 后统一重建。
 
 ### 超算 baseline 重跑后
 
