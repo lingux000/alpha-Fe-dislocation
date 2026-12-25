@@ -1,4 +1,4 @@
-﻿"""
+"""
 plot_eb_landscape_mixed.py —— 按旧 111-110 的风格画每个角度的 H 结合能芯区地图。
 
 数据来源：
@@ -107,10 +107,10 @@ def make_plot(sites, fe_xy, output, title, radius, vmin, vmax):
     fe_in = fe_r <= radius + 0.2
 
     layers = (
-        (FE_HALO_SIZE, "#6f6f6f", 0.045, "none", 1.5),
-        (FE_SIZE, FE_COLOR, 0.50, FE_EDGE, 6),
-        (FE_SIZE * 0.66, "#c2c2c2", 0.20, "none", 7),
-        (FE_SIZE * 0.36, "#d6d6d6", 0.08, "none", 8),
+        (FE_HALO_SIZE, "#6f6f6f", 0.025, "none", 1.5),
+        (FE_SIZE, FE_COLOR, 0.25, FE_EDGE, 6),
+        (FE_SIZE * 0.66, "#c2c2c2", 0.08, "none", 7),
+        (FE_SIZE * 0.36, "#d6d6d6", 0.03, "none", 8),
     )
     for size, color, alpha, edge, layer_order in layers:
         layer = ax.scatter(fe_x[fe_in], fe_y[fe_in], s=size,
