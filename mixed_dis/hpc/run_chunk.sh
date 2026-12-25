@@ -18,7 +18,8 @@ RESULT="$ROOT/$RESULT_REL"
 TEMPLATES="$ROOT/common/templates"
 POT="$ROOT/common/potential/PotentialB_Mod3_H3.fs"
 RELAX="$ROOT/baseline/$ANGLE/relaxed0_ref.data"
-SCRATCH_ROOT="$ROOT/withH/$ANGLE/scratch"
+SCRATCH_PARENT="$ROOT/withH/$ANGLE/scratch"
+SCRATCH_ROOT="$SCRATCH_PARENT/task_${SLURM_ARRAY_TASK_ID:-local}_$$"
 KEEP_SCRATCH="${KEEP_SCRATCH:-0}"
 HEADER="angle,kind,idx,x,y,z,E_dis_H,status,x_H,y_H,z_H"
 
@@ -118,3 +119,8 @@ tail -n +2 "$CHUNK" | tr -d '\r' | while IFS=, read -r kind idx x y z r d; do
   fi
   echo "$ANGLE $kind$idx $status wall_s=$wall note=$note" >&2
 done
+
+# 所有成功位点的 scratch 已删除；若本任务目录为空则连同父 scratch 目录一起删掉。
+# 其他并行任务仍有自己的 task_* 子目录时，rmdir 会失败但不会影响它们。
+rmdir "$SCRATCH_ROOT" 2>/dev/null || true
+rmdir "$SCRATCH_PARENT" 2>/dev/null || true
