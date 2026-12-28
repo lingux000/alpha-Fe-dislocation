@@ -24,21 +24,27 @@ scipy 1.18.1
 matplotlib 3.11.2
 ```
 
-DXA 使用 `D:\anaconda\python.exe`（Anaconda base，Python 3.13.18）：
+DXA 和差分位移图（DDM）使用 `D:\anaconda\python.exe`（Anaconda base，Python 3.13.18）：
 
 ```text
 ovito 3.17.2
 PySide6-Essentials 6.12.1
 shiboken6 6.12.1
 traits 7.3.0
-numpy 2.5.5
+numpy 2.4.0
 scipy 1.18.1
 matplotlib 3.11.2
+atomman 1.5.4
 ```
 
 OVITO Python 包版本与 `D:\Program Files\OVITO Basic` 的 GUI 一致（3.17.2）。
 DXA 自动化固定读 `baseline/<id>/relaxed0_ref.data`（与加氢模板 `load_relaxed.in` 的文件一致），
 不使用 `.dump`。
+
+Anaconda base 的 numpy 已与本地分析同步为 2.4.0（本机用 pip wheel 2.4.0；
+conda 的 2.4.0 构建在当前 MKL 下 `import numpy` 会崩，`conda list` 可能仍显示旧版）。
+atomman 1.5.4 仍调用 matplotlib 3.11 已移除的 `matplotlib.cm.get_cmap`，
+该兼容处理写在 DDM 脚本内，不修改已安装的 atomman。
 
 其他依赖：
 
@@ -77,10 +83,10 @@ mixed_dis/
 │  ├─ h_sites.slurm, run_chunk.sh     # H 批量
 │  └─ env.sh
 ├─ analysis/
-│  ├─ scripts/                        # 汇总/绘图代码
+│  ├─ scripts/                        # 汇总/绘图代码（含 plot_ddm_mixed.py）
 │  ├─ reference/                      # 固定参考表（如滑移面方向）
-│  ├─ results/                        # CSV 输出（不入库）
-│  └─ figures/                        # PNG 输出（不入库）
+│  ├─ results/                        # CSV/NPZ 输出（不入库，含 ddm/）
+│  └─ figures/                        # PNG 输出（不入库，含 ddm/）
 └─ docs/                              # 本地文档，不入库
 ```
 
@@ -100,7 +106,7 @@ mixed_dis/
 
 - `baseline/<id>/model.lmp`、`relaxed0_ref.data`、`relaxed0_ref.dump`、`Edis.txt`、`log.lammps`；
 - `withH/<id>/sites.csv`、`chunks/`、`results/`、`scratch/`；
-- `analysis/results/`、`analysis/figures/`、`analysis/results/dxa/`；
+- `analysis/results/`、`analysis/figures/`、`analysis/results/dxa/`、`analysis/results/ddm/`、`analysis/figures/ddm/`；
 - `hpc/tasklist.csv`、`hpc/submit_h.sh`、`hpc/logs/`。
 
 ## 4. 完整复现流程
@@ -267,6 +273,59 @@ python common/tools/check_cases.py --stage sites
 
 注意：`baseline`/`sites` 阶段对缺失文件是跳过而非报错；`OK` 只表示现有文件没有查出矛盾。
 
+### 4.9 差分位移图（DDM）
+
+用 Anaconda 的 atomman 计算并绘图：
+
+```powershell
+& "D:\anaconda\python.exe" analysis/scripts/plot_ddm_mixed.py
+```
+
+只画指定角度：
+
+```powershell
+& "D:\anaconda\python.exe" analysis/scripts/plot_ddm_mixed.py --angles u1_v0,u1_v1
+```
+
+计算约定：
+
+- 读 `baseline/<id>/relaxed0_ref.data` 和 `case.json`；
+- 由 `case.json` 的取向和周期直接生成完美 BCC 晶格（与 Atomsk 无位错模型一致），
+  把弛豫原子匹配到最近完美格点；
+- 用完美晶格的第一近邻（8 个，cutoff `0.9a0`）作为固定拓扑，`reference=1` 使用弛豫坐标；
+- 完整 3D 差分位移 `d_ij = (x_j-x_i) - (X_j-X_i)` 由 atomman
+  `DifferentialDisplacement` 计算；
+- 绘图取完整 Burgers 矢量 `b=a0/2[111]` 的投影 `Δ_b = d_ij·b̂`，并按 `±b/2` 折叠；
+- 默认完整周期投影 `zlim=(0,pz)`；使用 atomman
+  `DifferentialDisplacement.plot` 风格，并设 `use0z=True`：原子按**完美参考晶格的 z**
+  用连续 hsv 着色（同一理想层同色），不画 Layer 0/1/2 的离散图例；单图带连续色条
+  `z (Å, perfect lattice)`，16 角度总览带共享归一化色条 `z / pz`；
+- 红色十字标出初始位错插入位置 `xdis/ydis`（模型构建时 Atomsk 的插入点，
+  带白边以便在任意颜色原子上可见），不是 DXA 得到的 `xc/yc`；绘图窗口仍以
+  `xc/yc` 为中心。单图 legend 和总览右下角的 `Initial position` 图例对应这个红色十字；
+- `--arrowscale 2` 只是绘图缩放：`|Δ_b|=b/2` 时最大箭头长度约为 `b`（2.47 Å，
+  即最近邻间距），不改变 `dd.ddvectors` 或物理分量；
+- 箭头沿投影面上的近邻连线方向，正负号由有序原子对 `(i→j)` 的 `Δ_b` 决定；
+  反向对 `(j→i)` 给出同一根箭头，因此图上重叠显示；
+- `Δ_b` 是相对位移沿 `b` 的分量，不是键长的增加/减少；`b` 反向时全图箭头反向；
+- 使用 `--atomcolor` 时原子统一着色，不再画 z 色条；
+- 绘图窗口圆心取 `case.json` 的 `xc/yc`，默认半径 6 Å。
+
+输出：
+
+```text
+analysis/results/ddm/<id>_ddm.npz      # 窗口内的完整 3D ddvectors/arrowcenters/arrowuvectors、Δ_b、原子坐标
+analysis/results/ddm_summary.csv
+analysis/figures/ddm/ddm_<id>.png
+analysis/figures/ddm_16angles.png      # 13.333×7.5 in、300 dpi、6×3 排版、按 θ 排序、右下角共享色条、无总标题
+                                       # --angles 子集时输出 ddm_overview.png
+```
+
+`<id>_ddm.npz` 保留的是 `xc/yc` 半径 8 Å（`--radius 6` 再留 2 Å）内的箭头，
+便于检查或二次绘图；其中 `delta_b` 是折叠前的原始投影分量，绘图时由 atomman
+按 `±b/2` 折叠。默认 `atomcmap=hsv` + `use0z=True` 按完美层 z 着色；如需统一
+淡色原子可加 `--atomcolor gray`，并可配合 `--atomsize`、`--arrowwidth` 调整可读性。
+
 ## 5. 脚本参数速查
 
 | 脚本 | 主要参数 / 常量 |
@@ -282,6 +341,7 @@ python common/tools/check_cases.py --stage sites
 | `check_cases.py` | `--root`、`--angle`、`--stage {geometry,baseline,sites,all}` |
 | `plot_eb_landscape_mixed.py` | `--angles`、`--radius`（默认 7）、`--vmin`（默认 -0.6）、`--vmax`（默认 0.6） |
 | `plot_max_vs_theta.py` | `--root` |
+| `plot_ddm_mixed.py` | `--root`、`--angles`、`--radius`（默认 6）、`--arrowscale`（默认 2.0）、`--arrowwidth`（0.003）、`--atomsize`（0.25）、`--atomcmap`（hsv）、`--atomcolor`、`--dpi`（200）、`--overview-dpi`（300） |
 | `run_chunk.sh` | 位置参数 `angle chunk_file result_file`；环境变量 `KEEP_SCRATCH`、`LMP_CMD` |
 | `baseline.slurm` | `--array=0-15`；数组下标对应 `angles.csv` 行顺序 |
 
@@ -292,6 +352,7 @@ python common/tools/check_cases.py --stage sites
 - `find_sites`、DXA、H 阶段都读 `baseline/<id>/relaxed0_ref.data`；
 - 不同角度 `xc/yc` 由 DXA 得到，不手工抄；未写 `xc/yc` 时 `find_sites` 会退回名义 `xdis/ydis`；
 - 所有汇总/画图只用 `x_H,y_H,z_H`，不用插氢前坐标；
+- DDM 脚本需用 `D:\anaconda\python.exe` 运行；它读 `relaxed0_ref.data` 和 `case.json`，不读 `model.lmp`/`.dump`；
 - `docs/`、`withH/`、`analysis/results/`、`analysis/figures/`、`model.lmp` 等由 `.gitignore` 排除；
 - `make_cases.py`、`rotate_cij.py` 本地保留用于新增角度/生成输入，但不在 GitHub 主流程中；
 - 新增角度时先在本地用这两个脚本生成 `baseline/<id>/`，再上传 `model.lmp` 和输入；

@@ -2,6 +2,15 @@
 
 本文件按提交记录说明每次代码修改的**问题、改动和验证**。Git 的 `diff` 能看到“改了什么”，这里补充“为什么改”。
 
+## 2026-12-27
+
+### 新增混合位错差分位移图（DDM）
+
+- **问题**：混合位错分析缺少位错芯结构的可视化；需要按 Vitek 1970 的差分位移图方法，把 16 个角度统一处理。
+- **改动**：新增 `analysis/scripts/plot_ddm_mixed.py`。脚本由 `case.json` 直接生成完美 BCC 晶格，匹配弛豫原子后用 atomman `DifferentialDisplacement` 计算完整 3D 差分位移；取完整 `b=a0/2[111]` 的投影并按 `b/2` 折叠，默认完整周期投影，绘图调用 atomman `DifferentialDisplacement.plot`（hsv 原子着色、黑色箭头）。原子颜色用 `use0z=True` 按完美参考晶格的 z 着色，红色十字标出初始插入位置 `xdis/ydis`；不画离散 layer 图例，单图带连续 z 色条、总览带共享 `z/pz` 色条。输出每个角度的 PNG、16 角度总览、窗口内 3D 数据 npz 和 `ddm_summary.csv`；总览按 landscape 的 6×3 排版、右下角共享色条、无总标题。
+- **环境**：Anaconda base 的 numpy 同步为本地分析的 `2.4.0`，matplotlib 为 `3.11.2`；atomman 1.5.4 对 matplotlib 3.11 的 `cm.get_cmap` 兼容写在脚本内。
+- **验证**：16 个角度全部运行通过；完美晶格与 Atomsk 无位错模型抽查一致到约 `1e-8 Å`；弛豫原子匹配唯一，核心区匹配残差 `< 1.22 Å`；生成 16 张单图、总览图和 npz 数据。
+
 ## 2026-12-25
 
 ### `4414ccd` 清理 H chunk 的 scratch 目录
