@@ -13,6 +13,21 @@
       141.33013946253647,
       19.78209868340566
     ],
+    "box_bounds_before_A": [
+      [
+        0.0,
+        146.874589313945
+      ],
+      [
+        0.0,
+        141.330139462536
+      ],
+      [
+        0.0,
+        19.782098683406
+      ]
+    ],
+    "scale_center": "box_center",
     "data_file": "mixed_dis/baseline/u1_v0/relaxed0_ref.data",
     "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
     "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json"
@@ -42,12 +57,13 @@
       "a0_A": 2.8553,
       "a_T_A": 2.8624989022826,
       "scale_s": 1.002521242,
+      "scale_convention": "box_center",
       "timestep_ps": 0.0005,
       "core": {
         "x_A": 72.3094,
         "y_A": 69.9909,
-        "x_scaled_A": 72.4917094962748,
-        "y_scaled_A": 70.1673639966978
+        "x_scaled_A": 72.30655630461926,
+        "y_scaled_A": 69.98920025495839
       },
       "site": {
         "selection": "max_Eb",
@@ -58,9 +74,9 @@
         "x_A": 73.9193,
         "y_A": 69.6112,
         "z_A": 1.65744,
-        "x_scaled_A": 74.10566844377061,
-        "y_scaled_A": 69.7867066811104,
-        "z_scaled_A": 1.66161880734048
+        "x_scaled_A": 73.92051525211507,
+        "y_scaled_A": 69.60854293937099,
+        "z_scaled_A": 1.636681078316105
       },
       "baseline": {
         "a0_A": 2.8553,
@@ -73,13 +89,28 @@
           141.33013946253647,
           19.78209868340566
         ],
+        "box_bounds_before_A": [
+          [
+            0.0,
+            146.874589313945
+          ],
+          [
+            0.0,
+            141.330139462536
+          ],
+          [
+            0.0,
+            19.782098683406
+          ]
+        ],
+        "scale_center": "box_center",
         "data_file": "mixed_dis/baseline/u1_v0/relaxed0_ref.data",
         "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
         "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json"
       },
       "simulation": {
         "equil_steps": 40000,
-        "prod_steps": 400000,
+        "prod_steps": 800000,
         "h_dump_every": 200,
         "all_dump_every": 40000,
         "dt_ps": 0.0005,
@@ -100,12 +131,13 @@
       "a0_A": 2.8553,
       "a_T_A": 2.8650614769266,
       "scale_s": 1.003418722,
+      "scale_convention": "box_center",
       "timestep_ps": 0.0005,
       "core": {
         "x_A": 72.3094,
         "y_A": 69.9909,
-        "x_scaled_A": 72.55660573658679,
-        "y_scaled_A": 70.23017942962979
+        "x_scaled_A": 72.30554404172253,
+        "y_scaled_A": 69.98859520110797
       },
       "site": {
         "selection": "max_Eb",
@@ -116,9 +148,9 @@
         "x_A": 73.9193,
         "y_A": 69.6112,
         "z_A": 1.65744,
-        "x_scaled_A": 74.1720095371346,
-        "y_scaled_A": 69.84918134088639,
-        "z_scaled_A": 1.66310632659168
+        "x_scaled_A": 73.92094784227034,
+        "y_scaled_A": 69.60759711236457,
+        "z_scaled_A": 1.6292915786041142
       },
       "baseline": {
         "a0_A": 2.8553,
@@ -131,13 +163,28 @@
           141.33013946253647,
           19.78209868340566
         ],
+        "box_bounds_before_A": [
+          [
+            0.0,
+            146.874589313945
+          ],
+          [
+            0.0,
+            141.330139462536
+          ],
+          [
+            0.0,
+            19.782098683406
+          ]
+        ],
+        "scale_center": "box_center",
         "data_file": "mixed_dis/baseline/u1_v0/relaxed0_ref.data",
         "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
         "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json"
       },
       "simulation": {
         "equil_steps": 40000,
-        "prod_steps": 400000,
+        "prod_steps": 800000,
         "h_dump_every": 200,
         "all_dump_every": 40000,
         "dt_ps": 0.0005,
@@ -158,12 +205,13 @@
       "a0_A": 2.8553,
       "a_T_A": 2.8679274451839905,
       "scale_s": 1.0044224583,
+      "scale_convention": "box_center",
       "timestep_ps": 0.0005,
       "core": {
         "x_A": 72.3094,
         "y_A": 69.9909,
-        "x_scaled_A": 72.62918530619802,
-        "y_scaled_A": 70.30043183662947
+        "x_scaled_A": 72.30441193291274,
+        "y_scaled_A": 69.98791851247634
       },
       "site": {
         "selection": "max_Eb",
@@ -174,9 +222,9 @@
         "x_A": 73.9193,
         "y_A": 69.6112,
         "z_A": 1.65744,
-        "x_scaled_A": 74.2462050218152,
-        "y_scaled_A": 69.91905262921297,
-        "z_scaled_A": 1.6647699592847522
+        "x_scaled_A": 73.92143164852992,
+        "y_scaled_A": 69.60653930505983,
+        "z_scaled_A": 1.6210272060278275
       },
       "baseline": {
         "a0_A": 2.8553,
@@ -189,13 +237,28 @@
           141.33013946253647,
           19.78209868340566
         ],
+        "box_bounds_before_A": [
+          [
+            0.0,
+            146.874589313945
+          ],
+          [
+            0.0,
+            141.330139462536
+          ],
+          [
+            0.0,
+            19.782098683406
+          ]
+        ],
+        "scale_center": "box_center",
         "data_file": "mixed_dis/baseline/u1_v0/relaxed0_ref.data",
         "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
         "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json"
       },
       "simulation": {
         "equil_steps": 40000,
-        "prod_steps": 400000,
+        "prod_steps": 800000,
         "h_dump_every": 200,
         "all_dump_every": 40000,
         "dt_ps": 0.0005,

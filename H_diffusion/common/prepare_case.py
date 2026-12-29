@@ -67,6 +67,41 @@ def _rel_to_hroot(path: Path) -> str:
         return path.as_posix()
 
 
+def _read_data_box_bounds(path: Path):
+    """Return [[xlo, xhi], [ylo, yhi], [zlo, zhi]] from a LAMMPS data file."""
+    found = {}
+    try:
+        with path.open("r", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                parts = line.split()
+                if len(parts) != 4:
+                    continue
+                try:
+                    lo, hi = float(parts[0]), float(parts[1])
+                except ValueError:
+                    continue
+                if parts[2] == "xlo" and parts[3] == "xhi":
+                    found["x"] = [lo, hi]
+                elif parts[2] == "ylo" and parts[3] == "yhi":
+                    found["y"] = [lo, hi]
+                elif parts[2] == "zlo" and parts[3] == "zhi":
+                    found["z"] = [lo, hi]
+                if len(found) == 3:
+                    break
+    except OSError:
+        return None
+    if len(found) != 3:
+        return None
+    return [found["x"], found["y"], found["z"]]
+
+
+def _scale_about_box_center(value: float, bounds, scale: float) -> float:
+    """Match LAMMPS change_box ... scale ... remap (scaling about box center)."""
+    lo, hi = float(bounds[0]), float(bounds[1])
+    center = 0.5 * (lo + hi)
+    return center + scale * (float(value) - center)
+
+
 def prepare(angle: str, temps, summary_by_angle, mixed_root: Path, a_table: Path,
             cases_dir: Path, runs_dir: Path, seed_base: int, seed_offset: int = 0):
     if angle not in summary_by_angle:
@@ -88,18 +123,27 @@ def prepare(angle: str, temps, summary_by_angle, mixed_root: Path, a_table: Path
     kind = summary["max_kind"].strip()
     idx = int(float(summary["max_idx"]))
 
+    box_lengths = [
+        float(baseline_case.get("xbox", "nan")),
+        float(baseline_case.get("ybox", "nan")),
+        float(baseline_case.get("zbox", "nan")),
+    ]
+    data_rel = f"mixed_dis/baseline/{angle}/relaxed0_ref.data"
+    data_path = mixed_root / "baseline" / angle / "relaxed0_ref.data"
+    box_bounds = _read_data_box_bounds(data_path)
+    if box_bounds is None:
+        box_bounds = [[0.0, box_lengths[0]], [0.0, box_lengths[1]], [0.0, box_lengths[2]]]
+
     baseline_block = {
         "a0_A": A0,
         "theta_deg": theta,
         "xc_A": xc,
         "yc_A": yc,
         "pz_A": float(baseline_case.get("pz", "nan")),
-        "box_A": [
-            float(baseline_case.get("xbox", "nan")),
-            float(baseline_case.get("ybox", "nan")),
-            float(baseline_case.get("zbox", "nan")),
-        ],
-        "data_file": f"mixed_dis/baseline/{angle}/relaxed0_ref.data",
+        "box_A": box_lengths,
+        "box_bounds_before_A": box_bounds,
+        "scale_center": "box_center",
+        "data_file": data_rel,
         "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
         "baseline_case_json": f"mixed_dis/baseline/{angle}/case.json",
     }
@@ -124,15 +168,15 @@ def prepare(angle: str, temps, summary_by_angle, mixed_root: Path, a_table: Path
         run_rel = _rel_to_hroot(run_dir)
         site_for_run = dict(site_block)
         site_for_run.update({
-            "x_scaled_A": scale * x_h,
-            "y_scaled_A": scale * y_h,
-            "z_scaled_A": scale * z_h,
+            "x_scaled_A": _scale_about_box_center(x_h, box_bounds[0], scale),
+            "y_scaled_A": _scale_about_box_center(y_h, box_bounds[1], scale),
+            "z_scaled_A": _scale_about_box_center(z_h, box_bounds[2], scale),
         })
         core_for_run = {
             "x_A": xc,
             "y_A": yc,
-            "x_scaled_A": scale * xc,
-            "y_scaled_A": scale * yc,
+            "x_scaled_A": _scale_about_box_center(xc, box_bounds[0], scale),
+            "y_scaled_A": _scale_about_box_center(yc, box_bounds[1], scale),
         }
         record = {
             "schema": 1,
@@ -143,13 +187,14 @@ def prepare(angle: str, temps, summary_by_angle, mixed_root: Path, a_table: Path
             "a0_A": A0,
             "a_T_A": a_t,
             "scale_s": scale,
+            "scale_convention": "box_center",
             "timestep_ps": 0.0005,
             "core": core_for_run,
             "site": site_for_run,
             "baseline": baseline_block,
             "simulation": {
                 "equil_steps": 40000,
-                "prod_steps": 400000,
+                "prod_steps": 800000,
                 "h_dump_every": 200,
                 "all_dump_every": 40000,
                 "dt_ps": 0.0005,

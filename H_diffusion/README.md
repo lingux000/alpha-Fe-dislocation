@@ -83,13 +83,13 @@ bash submit_lattice.sh
 T_K, a_T_A, scale_s, a_std_A, n_samples, temp_avg_K, press_avg_bar
 ```
 
-本地已跑出的结果（2026-12-28，单核 LAMMPS 30 Sep 2026）：
+当前 [a_T.csv](lattice/a_T.csv) 结果：
 
 | T_K | a_T_A | scale_s | a_std_A | n_samples | temp_avg_K | press_avg_bar |
 |---:|---:|---:|---:|---:|---:|---:|
-| 400 | 2.862470 | 1.002511 | 0.001067 | 501 | 400.35 | 3.40 |
-| 500 | 2.865128 | 1.003442 | 0.001417 | 501 | 500.53 | 8.23 |
-| 600 | 2.867910 | 1.004416 | 0.001511 | 501 | 598.69 | 15.46 |
+| 400 | 2.862499 | 1.002521 | 0.001411 | 501 | 399.74 | 9.71 |
+| 500 | 2.865061 | 1.003419 | 0.001404 | 501 | 500.17 | 5.20 |
+| 600 | 2.867927 | 1.004422 | 0.001440 | 501 | 600.54 | -7.08 |
 
 `common/scale_from_aT.py` 提供 `get_scale(temp, csv_path)` 和命令行：
 
@@ -115,8 +115,10 @@ python common/prepare_case.py --angle u1_v0
 - `mixed_dis/baseline/<angle>/case.json`：`xc/yc/pz/xbox/ybox/zbox/theta_deg`；
 - `H_diffusion/lattice/a_T.csv`：该温度的 `scale_s`。
 
-所有坐标在 LAMMPS 内按 `SCALE` 从原点各向同性缩放；`prepare_case.py` 同时把缩放后的
-插入坐标和缩放后的位错芯坐标写入 `case.json`，并在 `H_traj.dump` 分析时使用同一组值。
+盒子按 `change_box ... scale ... remap` 绕盒子中心缩放，因此 H 插入坐标和位错芯参考坐标
+都按同一中心缩放公式 `center + SCALE*(value-center)` 计算；`prepare_case.py` 从
+`relaxed0_ref.data` 读取缩放前的盒子边界并写入 `baseline.box_bounds_before_A`，同时把
+缩放后的插入坐标和缩放后的位错芯坐标写入 `case.json`，分析脚本使用同一规则。
 
 默认参数（可在 LAMMPS/`slurm` 提交时用环境变量覆盖）：
 
@@ -127,7 +129,7 @@ python common/prepare_case.py --angle u1_v0
 | `SEED` | 12345 | 速度初始化种子，`prepare_case` 为每个 angle×T 生成唯一值 |
 | `X_H,Y_H,Z_H` | 73.9193, 69.6112, 1.65744 | 0 K 最强位点（未缩放） |
 | `EQUIL_STEPS` | 40000 | 20 ps NVT 预平衡 |
-| `PROD_STEPS` | 400000 | 200 ps NVT 采样（dt = 0.0005 ps） |
+| `PROD_STEPS` | 800000 | 400 ps NVT 采样（dt = 0.0005 ps） |
 | `H_DUMP_EVERY` | 200 | 0.1 ps，单氢解包轨迹 |
 | `ALL_DUMP_EVERY` | 40000 | 20 ps，全原子快照（DXA 检查） |
 
@@ -163,13 +165,16 @@ python analysis/analyze_h_msd.py --angle u1_v0
 python analysis/analyze_h_msd.py --run-dir runs/u1_v0/T400
 # 指定拟合区间（ps）：
 python analysis/analyze_h_msd.py --angle u1_v0 --fit-start-ps 40 --fit-end-ps 160
+# 只在 MSD 图中隐藏拟合线；D/R² 仍照常计算并写入 summary.csv：
+python analysis/analyze_h_msd.py --angle u1_v0 --no-fit-line
 ```
 
 每个温度目录下生成 `analysis/`：
 
 - `analysis_summary.json`：全部原始指标；
-- `msd_fit.png`：总 MSD、x/y/z 分量、线性拟合区间与 D、R²；
-- `r_core_vs_time.png`：H 到缩放后位错芯 `(s·xc, s·yc)` 的径向距离及 10/30/45 Å 阈值；
+- `msd_fit.png`：总 MSD、x/y/z 分量、拟合区间底色与 D、R²；使用 `--no-fit-line` 时
+  仅隐藏图中的拟合线（拟合区间底色保留），`summary.csv` 中的 D/R² 等数值不受影响；
+- `r_core_vs_time.png`：H 到按盒子中心缩放后的位错芯坐标的径向距离及 10/30/45 Å 阈值；
 - `h_trajectory_xy.png`：相对位错芯的 H 平面轨迹；
 - `summary.csv`（单次运行在运行目录，角度模式在 `runs/<angle>/`）：跨温度汇总表。
 
@@ -190,10 +195,13 @@ python analysis/analyze_h_msd.py --angle u1_v0 --fit-start-ps 40 --fit-end-ps 16
 `common/run_H_md.in` 的执行顺序：
 
 1. `units metal`、`dimension 3`、`boundary p p p`、`atom_style atomic`、
-   `atom_modify map array`；`create_box 3 box`；`pair_style eam/fs` +
-   `pair_coeff * * ${POT_FILE} Fe H Fe`；`neigh_modify every 1 delay 0 check yes`。
-2. `read_data ${DATA_FILE} add append`；`change_box all x scale ${SCALE} y scale ${SCALE} z scale ${SCALE} remap`。
-3. 在 `${SCALE}*X_H` 等坐标 `create_atoms 2 single ... units box`；
+   `atom_modify map array`；直接 `read_data ${DATA_FILE}`（数据文件已含 3 个 atom type、
+   质量和完整周期盒子）；随后 `pair_style eam/fs` + `pair_coeff * * ${POT_FILE} Fe H Fe`、
+   `neigh_modify every 1 delay 0 check yes`。
+2. 记录缩放前的 `xlo/xhi/ylo/yhi/zlo/zhi`；`change_box all x scale ${SCALE} y scale ${SCALE} z scale ${SCALE} remap`。
+3. 按盒子中心缩放公式插入 H：
+   `xins = xlo_after + SCALE*(X_H - xlo_before)`（y、z 同理），
+   `create_atoms 2 single ... units box`；
    `gpshell type 3`、`gpH type 2`、`gpfree subtract all gpshell`，打印并断言 `count(gpH)==1`；
    `fix fixshell gpshell setforce 0 0 0`、`velocity gpshell set 0 0 0`；
    `minimize 0 1e-4 10000 10000`；打印缩放前后 Lx/Ly/Lz、插入目标、最小化前后 H 坐标与各类型计数。
@@ -208,12 +216,12 @@ python analysis/analyze_h_msd.py --angle u1_v0 --fit-start-ps 40 --fit-end-ps 16
 
 说明：
 
-- 本地 LAMMPS 30 Sep 2026 在 `read_data ... add append` 时会给出
-  `WARNING: Non-zero image flags with growing box can produce bad coordinates`
-  （数据文件 image flag 实际全为 0），不影响坐标；分析脚本会把它列在 `warning_lines`
-  中，超算 2 Aug 2023 环境是否出现以实际 log 为准。
-- 温度缩放同时作用于盒子、Fe 原子和 H 插入坐标；固定壳层厚度随盒子一起缩放。
+- 已去掉 `create_box` + `read_data ... add append` 的旧写法，直接 `read_data`，从而消除
+  `Non-zero image flags with growing box` 警告。
+- 温度缩放由 `change_box` 绕盒子中心完成，同时作用于盒子、Fe 原子；H 插入和位错芯参考
+  坐标使用同一中心缩放公式，不再绕原点缩放。
+- 温度缩放后固定壳层厚度随盒子一起缩放。
 - 生产中 `fix fixnvt` 与 `fix fixshell` 保持有效；`fix fixshell` 只作用于 `gpshell`。
 - 续算时可在 `runs/<angle>/T<T>/` 用 `final.restart` 接续；注意重新定义 `region`、
-  势函数和组（`read_restart` 不会自动恢复所有输入脚本变量）。默认 200 ps 不够时
+  势函数和组（`read_restart` 不会自动恢复所有输入脚本变量）。默认 400 ps 不够时
   把 `PROD_STEPS` 调大，或从 restart 另起目录继续采样。

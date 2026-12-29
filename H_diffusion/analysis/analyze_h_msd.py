@@ -12,6 +12,7 @@ For each run directory (runs/<angle>/T<T>/) this script:
 Examples:
   python analysis/analyze_h_msd.py --angle u1_v0
   python analysis/analyze_h_msd.py --run-dir runs/u1_v0/T400
+  python analysis/analyze_h_msd.py --angle u1_v0 --no-fit-line
 """
 from __future__ import annotations
 
@@ -84,6 +85,11 @@ def _mean_std(arr):
     if len(arr) == 0:
         return float("nan"), float("nan")
     return float(np.mean(arr)), float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0
+
+
+def _scale_about_box_center(value, lo, hi, scale):
+    center = 0.5 * (float(lo) + float(hi))
+    return center + float(scale) * (float(value) - center)
 
 
 def read_h_dump(path: Path):
@@ -359,8 +365,17 @@ def load_case_for_run(run_dir: Path, run_temp, cases_root: Path, lattice_csv: Pa
     yc = core.get("y_A", base.get("yc_A", base.get("yc")))
     if xc is None or yc is None:
         raise ValueError(f"case {case_path} does not contain dislocation core xc/yc")
-    xc_s = core.get("x_scaled_A", float(xc) * scale)
-    yc_s = core.get("y_scaled_A", float(yc) * scale)
+    bounds = base.get("box_bounds_before_A")
+    if bounds is None:
+        box = base.get("box_A")
+        if box is not None and len(box) >= 2:
+            bounds = [[0.0, float(box[0])], [0.0, float(box[1])], [0.0, float(box[2])]]
+    if bounds is not None and len(bounds) >= 2:
+        xc_s = _scale_about_box_center(xc, bounds[0][0], bounds[0][1], scale)
+        yc_s = _scale_about_box_center(yc, bounds[1][0], bounds[1][1], scale)
+    else:
+        xc_s = core.get("x_scaled_A", float(xc) * scale)
+        yc_s = core.get("y_scaled_A", float(yc) * scale)
     dt = float(rec.get("timestep_ps", case.get("timestep_ps", DEFAULT_DT)))
     return {
         "angle": angle or run_dir.parent.name,
@@ -370,6 +385,7 @@ def load_case_for_run(run_dir: Path, run_temp, cases_root: Path, lattice_csv: Pa
         "core_y_A": float(yc),
         "core_x_scaled_A": float(xc_s),
         "core_y_scaled_A": float(yc_s),
+        "scale_center": "box_center",
         "timestep_ps": dt,
         "site": site,
         "case_path": str(case_path),
@@ -444,7 +460,7 @@ def _write_summary_csv(rows, path: Path):
 
 def analyze_run(run_dir: Path, angle_hint=None, cases_root=DEFAULT_CASES,
                 lattice_csv=DEFAULT_AT, out_dir=None, fit_start=None, fit_end=None,
-                make_plots=True):
+                make_plots=True, show_fit_line=True):
     run_dir = Path(run_dir)
     h_path = run_dir / "H_traj.dump"
     msd_path = run_dir / "msd_H.dat"
@@ -566,7 +582,7 @@ def analyze_run(run_dir: Path, angle_hint=None, cases_root=DEFAULT_CASES,
         ax.plot(t_msd, msd["y"], lw=1.0, alpha=0.75, label="y")
         ax.plot(t_msd, msd["z"], lw=1.0, alpha=0.75, label="z")
         ax.axvspan(fit_start, fit_end, color="0.85", alpha=0.5, zorder=0)
-        if math.isfinite(slope):
+        if show_fit_line and math.isfinite(slope):
             tfit = np.linspace(fit_start, fit_end, 100)
             ax.plot(tfit, slope * tfit + intercept, "r--", lw=1.5,
                     label=f"fit: D={diffusion['D_3D_m2_per_s']:.3e} m$^2$/s, R$^2$={r2:.3f}")
@@ -641,6 +657,9 @@ def main(argv=None):
     parser.add_argument("--out-dir", type=Path, default=None)
     parser.add_argument("--fit-start-ps", type=float, default=None)
     parser.add_argument("--fit-end-ps", type=float, default=None)
+    parser.add_argument("--no-fit-line", action="store_true",
+                        help="hide the linear fit line/interval on the MSD figure "
+                             "(fit and summary.csv values are still computed)")
     parser.add_argument("--no-plot", action="store_true")
     args = parser.parse_args(argv)
 
@@ -674,7 +693,7 @@ def main(argv=None):
                 lattice_csv=args.lattice_csv,
                 out_dir=args.out_dir if (args.run_dir and args.out_dir) else None,
                 fit_start=args.fit_start_ps, fit_end=args.fit_end_ps,
-                make_plots=not args.no_plot,
+                make_plots=not args.no_plot, show_fit_line=not args.no_fit_line,
             )
             results.append(res)
             row = _summary_row_from_result(res)

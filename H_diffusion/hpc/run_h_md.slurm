@@ -45,6 +45,6 @@ ${LMP_CMD} -in "$ROOT/common/run_H_md.in" -log log.lammps \
   -var X_H "$XH" -var Y_H "$YH" -var Z_H "$ZH" \
   -var DATA_FILE "$DATA" -var POT_FILE "$POT" \
   -var EQUIL_STEPS "${EQUIL_STEPS:-40000}" \
-  -var PROD_STEPS "${PROD_STEPS:-400000}" \
+  -var PROD_STEPS "${PROD_STEPS:-800000}" \
   -var H_DUMP_EVERY "${H_DUMP_EVERY:-200}" \
   -var ALL_DUMP_EVERY "${ALL_DUMP_EVERY:-40000}"
