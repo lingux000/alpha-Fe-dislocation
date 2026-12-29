@@ -1,0 +1,219 @@
+# α-Fe 位错芯单氢 NVT-MSD 扩散工程
+
+本目录在本周 `mixed_dis/` 静力学氢俘获结果的基础上，对每个角度选取 `summary_max.csv`
+中结合能最高的 H 位点，在有限温度下插入 1 个 H，做 NVT 平衡、NVT 生产采样并分析
+H 的脱钉与扩散。工程通过 `-var` 参数化，可扩展到全部 16 个角度 × 温度。
+
+本工程按用户指定放在仓库根目录 `H_diffusion/`，只读取相邻的 `mixed_dis/`，不修改
+`mixed_dis/` 下任何已有文件。
+
+## 1. 目录
+
+```text
+H_diffusion/
+├─ README.md
+├─ .gitignore
+├─ lattice/
+│  ├─ in.lattice                 # 10×10×10 BCC Fe, NPT iso P=0, 400/500/600 K
+│  ├─ summarize_lattice.py       # 读 lattice_T*.dat -> a_T.csv（默认丢弃前一半样本）
+│  ├─ a_T.csv                    # 本地已生成的标定结果
+│  └─ runs/T{400,500,600}/       # 本地标定的 LAMMPS 输出（不入库）
+├─ common/
+│  ├─ run_H_md.in                # 单氢 NVT-MSD 模板（-var 驱动）
+│  ├─ prepare_case.py            # summary_max + case.json + a_T -> cases/runs/tasklist
+│  └─ scale_from_aT.py           # 按温度读取 a_T.csv 的 scale_s
+├─ cases/<angle>/case.json       # 角度级配置（基线、位点、各温度记录）
+├─ runs/<angle>/                 # 运行时产出；每温度一个 T<T>/ 子目录
+│  ├─ case.json                  # 该角度配置副本
+│  └─ T<T>/
+│     ├─ case.json               # 该次运行的自描述配置（由 prepare_case 写入）
+│     ├─ log.lammps, msd_H.dat, H_traj.dump, all_check.dump, final.restart
+│     └─ analysis/               # analyze_h_msd.py 输出
+├─ hpc/
+│  ├─ env.sh                     # 与 mixed_dis 相同的 LAMMPS/OpenMPI 环境
+│  ├─ run_lattice.slurm          # 3 个温度串行标定 + 汇总 a_T.csv
+│  ├─ submit_lattice.sh
+│  ├─ run_h_md.slurm             # 数组作业：tasklist.csv 一行 = 一个 angle×温度
+│  ├─ submit_h_md.sh
+│  └─ tasklist.csv               # prepare_case.py 生成
+├─ analysis/
+│  └─ analyze_h_msd.py           # 日志 QC、脱钉诊断、MSD 拟合与出图
+└─ local_tests/                  # 本地冒烟测试现场（不入库）
+```
+
+## 2. 最短操作顺序（HPC ↔ 本地）
+
+1. **上传**：整个 `H_diffusion/`，以及同级 `mixed_dis/` 中的
+   `common/potential/PotentialB_Mod3_H3.fs` 和 `baseline/<angle>/relaxed0_ref.data`。
+2. **超算标定**：`cd H_diffusion/hpc && bash submit_lattice.sh`。
+   完成后 `lattice/a_T.csv` 由 `run_lattice.slurm` 自动汇总；
+   若超算没有 Python，则把 `lattice/runs/T*/lattice_T*.dat` 下载回本地，
+   再执行 `python lattice/summarize_lattice.py --runs-dir lattice/runs --out lattice/a_T.csv`。
+3. **下载缩放因子**：把 `lattice/a_T.csv` 下载回本地 `H_diffusion/lattice/a_T.csv`。
+4. **本地建立新 case**：`python common/prepare_case.py --angle u1_v0`。
+   这一步读取 `a_T.csv`、`summary_max.csv` 和 `case.json`，生成
+   `cases/u1_v0/case.json`、`runs/u1_v0/T*/case.json` 和 `hpc/tasklist.csv`。
+   注意：这里只生成“模型参数/case”，不单独写新的 `.data` 文件；真正的缩放、
+   插 H、静态最小化和 NVT 都在 `common/run_H_md.in` 作业启动时完成。
+5. **回传并跑 NVT**：把更新后的 `H_diffusion/`（至少包含 `cases/`、
+   `runs/<angle>/T*/case.json`、`hpc/tasklist.csv`）传回超算，执行
+   `cd H_diffusion/hpc && bash submit_h_md.sh`。
+6. **下载并后处理**：把 `runs/<angle>/T*/` 下的 `H_traj.dump`、`msd_H.dat`、
+   `log.lammps` 下载回本地，执行
+   `python analysis/analyze_h_msd.py --angle u1_v0`。
+
+## 3. 流程
+
+### 2.1 体相晶格常数标定（模块 A）
+
+```bash
+cd H_diffusion/hpc
+bash submit_lattice.sh
+# 或本地（在空目录里）：
+# lmp -in ../lattice/in.lattice -var TEMP 500 -var POT_FILE <path>/PotentialB_Mod3_H3.fs
+```
+
+`in.lattice` 建立 10×10×10 常规 BCC 胞（2000 原子），在 400/500/600 K、P = 0 bar
+下做 NPT `iso`，`timestep = 0.001 ps`、`Tdamp = 0.1 ps`、`Pdamp = 1.0 ps`；
+平衡 50000 步后采样 100000 步（每 100 步一个点）。`run_lattice.slurm` 最后调用
+`summarize_lattice.py` 写 `lattice/a_T.csv`，默认丢弃采样段前一半（按任务书“后半段”），
+对剩余 `lx/10, ly/10, lz/10` 求平均：
+
+```text
+T_K, a_T_A, scale_s, a_std_A, n_samples, temp_avg_K, press_avg_bar
+```
+
+本地已跑出的结果（2026-12-28，单核 LAMMPS 30 Sep 2026）：
+
+| T_K | a_T_A | scale_s | a_std_A | n_samples | temp_avg_K | press_avg_bar |
+|---:|---:|---:|---:|---:|---:|---:|
+| 400 | 2.862470 | 1.002511 | 0.001067 | 501 | 400.35 | 3.40 |
+| 500 | 2.865128 | 1.003442 | 0.001417 | 501 | 500.53 | 8.23 |
+| 600 | 2.867910 | 1.004416 | 0.001511 | 501 | 598.69 | 15.46 |
+
+`common/scale_from_aT.py` 提供 `get_scale(temp, csv_path)` 和命令行：
+
+```bash
+python common/scale_from_aT.py --temp 500
+```
+
+### 2.2 生成 case 与 tasklist（模块 B）
+
+```bash
+cd H_diffusion
+python common/prepare_case.py --angle u1_v0
+# 以后全部角度：
+# python common/prepare_case.py --all
+# 任意角度/温度子集：
+# python common/prepare_case.py --angles u1_v0,u2_v1 --temperatures 400,600
+```
+
+脚本从以下位置取数：
+
+- `mixed_dis/analysis/results/summary_max.csv`：该角度 `max_Eb_eV` 最大的位点
+  （`max_kind/max_idx/max_x_H/max_y_H/max_z_H`）；
+- `mixed_dis/baseline/<angle>/case.json`：`xc/yc/pz/xbox/ybox/zbox/theta_deg`；
+- `H_diffusion/lattice/a_T.csv`：该温度的 `scale_s`。
+
+所有坐标在 LAMMPS 内按 `SCALE` 从原点各向同性缩放；`prepare_case.py` 同时把缩放后的
+插入坐标和缩放后的位错芯坐标写入 `case.json`，并在 `H_traj.dump` 分析时使用同一组值。
+
+默认参数（可在 LAMMPS/`slurm` 提交时用环境变量覆盖）：
+
+| 参数 | 默认 | 说明 |
+|---|---:|---|
+| `TEMP` | 400 | 目标温度 K |
+| `SCALE` | 1.0 | `a(T)/a0`，由 `a_T.csv` 给出 |
+| `SEED` | 12345 | 速度初始化种子，`prepare_case` 为每个 angle×T 生成唯一值 |
+| `X_H,Y_H,Z_H` | 73.9193, 69.6112, 1.65744 | 0 K 最强位点（未缩放） |
+| `EQUIL_STEPS` | 40000 | 20 ps NVT 预平衡 |
+| `PROD_STEPS` | 400000 | 200 ps NVT 采样（dt = 0.0005 ps） |
+| `H_DUMP_EVERY` | 200 | 0.1 ps，单氢解包轨迹 |
+| `ALL_DUMP_EVERY` | 40000 | 20 ps，全原子快照（DXA 检查） |
+
+### 2.3 超算运行（模块 C）
+
+上传 `H_diffusion/`，并保证同级目录可访问
+`mixed_dis/common/potential/PotentialB_Mod3_H3.fs`、
+`mixed_dis/baseline/<angle>/relaxed0_ref.data`。若路径不同，提交前导出：
+
+```bash
+export MIXED_DIS_ROOT=/path/to/mixed_dis
+```
+
+```bash
+cd H_diffusion/hpc
+mkdir -p logs
+bash submit_h_md.sh        # 按 tasklist.csv 行数自动提交 --array=0-(N-1)
+```
+
+每个数组任务只跑一个角度×温度，单核、单 MPI 进程。`run_h_md.slurm` 可用环境变量覆盖
+`EQUIL_STEPS`、`PROD_STEPS`、`H_DUMP_EVERY`、`ALL_DUMP_EVERY`。当前 `u1_v0` 的
+`tasklist.csv` 有 3 行（400/500/600 K）。
+
+### 2.4 本地后处理（模块 D）
+
+下载 `runs/<angle>/T<T>/` 的 `H_traj.dump`、`msd_H.dat`、`log.lammps`（以及 `case.json`）
+后：
+
+```bash
+cd H_diffusion
+python analysis/analyze_h_msd.py --angle u1_v0
+# 或单个温度：
+python analysis/analyze_h_msd.py --run-dir runs/u1_v0/T400
+# 指定拟合区间（ps）：
+python analysis/analyze_h_msd.py --angle u1_v0 --fit-start-ps 40 --fit-end-ps 160
+```
+
+每个温度目录下生成 `analysis/`：
+
+- `analysis_summary.json`：全部原始指标；
+- `msd_fit.png`：总 MSD、x/y/z 分量、线性拟合区间与 D、R²；
+- `r_core_vs_time.png`：H 到缩放后位错芯 `(s·xc, s·yc)` 的径向距离及 10/30/45 Å 阈值；
+- `h_trajectory_xy.png`：相对位错芯的 H 平面轨迹；
+- `summary.csv`（单次运行在运行目录，角度模式在 `runs/<angle>/`）：跨温度汇总表。
+
+`analyze_h_msd.py` 做以下检查：
+
+1. **日志 QC**：汇总所有 `Dangerous builds`、`Neighbor list builds`，识别运行时
+   `ERROR`/`WARNING`/`Lost atoms`；解析最后一个生产阶段 thermo 块，给出
+   `c_Tfree`（gpfree 组温度）均值/标准差、势能均值/标准差、线性漂移（eV/ps 和总 eV）。
+2. **脱钉与边界**：输出 `r` 的初值/均值/标准差/最大值/终值，以及是否超过 10/30/45 Å；
+   `r_max > 45 Å` 时 `warn_near_shell = true`。
+3. **扩散拟合**：使用 `msd_H.dat`（若缺失则由 `H_traj.dump` 重建），默认取生产时间
+   `[0.2T, 0.8T]` 做线性拟合，D_3D = slope/6，输出 Å²/ps、m²/s、cm²/s 以及 R²；
+   `compute msdH gpH msd` 未使用 `com yes`。`msd_H.dat` 的 4 列顺序为
+   `[x, y, z, total]`（已用 `H_traj.dump` 核对）。
+
+## 4. LAMMPS 模板核对（模块 B 要点）
+
+`common/run_H_md.in` 的执行顺序：
+
+1. `units metal`、`dimension 3`、`boundary p p p`、`atom_style atomic`、
+   `atom_modify map array`；`create_box 3 box`；`pair_style eam/fs` +
+   `pair_coeff * * ${POT_FILE} Fe H Fe`；`neigh_modify every 1 delay 0 check yes`。
+2. `read_data ${DATA_FILE} add append`；`change_box all x scale ${SCALE} y scale ${SCALE} z scale ${SCALE} remap`。
+3. 在 `${SCALE}*X_H` 等坐标 `create_atoms 2 single ... units box`；
+   `gpshell type 3`、`gpH type 2`、`gpfree subtract all gpshell`，打印并断言 `count(gpH)==1`；
+   `fix fixshell gpshell setforce 0 0 0`、`velocity gpshell set 0 0 0`；
+   `minimize 0 1e-4 10000 10000`；打印缩放前后 Lx/Ly/Lz、插入目标、最小化前后 H 坐标与各类型计数。
+4. `reset_timestep 0`、`timestep 0.0005`；仅 `gpfree` 用
+   `velocity gpfree create ${TEMP} ${SEED} mom yes rot no dist gaussian`；
+   `fix fixnvt gpfree nvt temp ${TEMP} ${TEMP} 0.05`；跑 `EQUIL_STEPS`。
+5. `reset_timestep 0`；`compute msdH gpH msd`（**无 com yes**）；
+   `fix savemsd gpH ave/time 200 1 200 c_msdH[1] c_msdH[2] c_msdH[3] c_msdH[4] file msd_H.dat mode scalar`；
+   `dump dH gpH custom ${H_DUMP_EVERY} H_traj.dump id type xu yu zu vx vy vz`；
+   `dump dAll all custom ${ALL_DUMP_EVERY} all_check.dump id type xu yu zu`；
+   `run ${PROD_STEPS}`；`write_restart final.restart`；`print "All done!"`。
+
+说明：
+
+- 本地 LAMMPS 30 Sep 2026 在 `read_data ... add append` 时会给出
+  `WARNING: Non-zero image flags with growing box can produce bad coordinates`
+  （数据文件 image flag 实际全为 0），不影响坐标；分析脚本会把它列在 `warning_lines`
+  中，超算 2 Aug 2023 环境是否出现以实际 log 为准。
+- 温度缩放同时作用于盒子、Fe 原子和 H 插入坐标；固定壳层厚度随盒子一起缩放。
+- 生产中 `fix fixnvt` 与 `fix fixshell` 保持有效；`fix fixshell` 只作用于 `gpshell`。
+- 续算时可在 `runs/<angle>/T<T>/` 用 `final.restart` 接续；注意重新定义 `region`、
+  势函数和组（`read_restart` 不会自动恢复所有输入脚本变量）。默认 200 ps 不够时
+  把 `PROD_STEPS` 调大，或从 restart 另起目录继续采样。

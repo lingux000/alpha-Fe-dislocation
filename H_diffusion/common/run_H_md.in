@@ -1,0 +1,120 @@
+# Single-H NVT-MSD production for an alpha-Fe dislocation model.
+# Inputs are driven by -var; defaults reproduce cases/u1_v0 at 400 K when
+# run from the H_diffusion root.
+#
+# Required overrides on HPC:
+#   TEMP SCALE SEED X_H Y_H Z_H DATA_FILE POT_FILE
+#   [EQUIL_STEPS PROD_STEPS H_DUMP_EVERY ALL_DUMP_EVERY]
+
+units metal
+dimension 3
+boundary p p p
+atom_style atomic
+atom_modify map array
+
+# ------------------------------ parameters --------------------------------
+variable TEMP index 400
+variable SCALE index 1.0
+variable SEED index 12345
+variable X_H index 73.9193
+variable Y_H index 69.6112
+variable Z_H index 1.65744
+variable DATA_FILE index ../mixed_dis/baseline/u1_v0/relaxed0_ref.data
+variable POT_FILE index ../mixed_dis/common/potential/PotentialB_Mod3_H3.fs
+variable EQUIL_STEPS index 40000
+variable PROD_STEPS index 400000
+variable H_DUMP_EVERY index 200
+variable ALL_DUMP_EVERY index 40000
+
+# ------------------------------ initialize and potential ------------------
+region box block 0 1 0 1 0 1 units box
+create_box 3 box
+
+pair_style eam/fs
+pair_coeff * * ${POT_FILE} Fe H Fe
+neigh_modify every 1 delay 0 check yes
+
+# ------------------------------ read and scale ----------------------------
+read_data ${DATA_FILE} add append
+
+mass 1 55.845
+mass 2 1.008
+mass 3 55.847
+
+variable lx_before equal $(lx)
+variable ly_before equal $(ly)
+variable lz_before equal $(lz)
+variable nat_before equal $(count(all))
+
+change_box all x scale ${SCALE} y scale ${SCALE} z scale ${SCALE} remap
+variable lx_after equal $(lx)
+variable ly_after equal $(ly)
+variable lz_after equal $(lz)
+
+print "SELF_CHECK scale=${SCALE} Lx_before=${lx_before} Ly_before=${ly_before} Lz_before=${lz_before} Lx_after=${lx_after} Ly_after=${ly_after} Lz_after=${lz_after} N_before_insert=${nat_before}"
+
+# ------------------------------ insert one H ------------------------------
+variable xins equal ${SCALE}*${X_H}
+variable yins equal ${SCALE}*${Y_H}
+variable zins equal ${SCALE}*${Z_H}
+create_atoms 2 single $(v_xins) $(v_yins) $(v_zins) units box
+
+group gpshell type 3
+group gpH type 2
+group gpFe type 1
+group gpfree subtract all gpshell
+compute Tfree gpfree temp
+
+variable nH equal count(gpH)
+variable nFe equal count(gpFe)
+variable nShell equal count(gpshell)
+variable nFree equal count(gpfree)
+variable nAll equal count(all)
+variable hid index $(count(all))
+variable hx equal x[${hid}]
+variable hy equal y[${hid}]
+variable hz equal z[${hid}]
+
+print "SELF_CHECK insertion_target x=${xins} y=${yins} z=${zins}"
+print "SELF_CHECK H_inserted id=${hid} x=${hx} y=${hy} z=${hz}"
+print "SELF_CHECK counts N_all=${nAll} N_free_plus_H=${nFree} N_Fe_free=${nFe} N_H=${nH} N_shell=${nShell}"
+if "${nH} != 1" then "print 'ERROR: expected exactly one H atom but found ${nH}'" "quit 1"
+
+fix fixshell gpshell setforce 0.0 0.0 0.0
+velocity gpshell set 0.0 0.0 0.0
+
+thermo 100
+thermo_style custom step time temp c_Tfree pe ke etotal press lx ly lz
+thermo_modify flush yes lost warn
+
+# ------------------------------ static minimization -----------------------
+minimize 0.0 1e-4 10000 10000
+
+print "SELF_CHECK H_after_min id=${hid} x=${hx} y=${hy} z=${hz}"
+print "SELF_CHECK counts_after_min N_all=${nAll} N_free_plus_H=${nFree} N_Fe_free=${nFe} N_H=${nH} N_shell=${nShell}"
+
+# ------------------------------ NVT equilibration -------------------------
+reset_timestep 0
+timestep 0.0005
+velocity gpfree create ${TEMP} ${SEED} mom yes rot no dist gaussian
+fix fixnvt gpfree nvt temp ${TEMP} ${TEMP} 0.05
+
+thermo 1000
+run ${EQUIL_STEPS}
+
+# ------------------------------ NVT production ----------------------------
+reset_timestep 0
+
+compute msdH gpH msd
+fix savemsd gpH ave/time 200 1 200 c_msdH[1] c_msdH[2] c_msdH[3] c_msdH[4] file msd_H.dat mode scalar
+
+dump dH gpH custom ${H_DUMP_EVERY} H_traj.dump id type xu yu zu vx vy vz
+dump dAll all custom ${ALL_DUMP_EVERY} all_check.dump id type xu yu zu
+dump_modify dH sort id
+dump_modify dAll sort id
+
+run ${PROD_STEPS}
+
+write_restart final.restart
+print "FINAL_H id=${hid} x=${hx} y=${hy} z=${hz}"
+print "All done!"

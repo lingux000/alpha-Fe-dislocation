@@ -1,0 +1,63 @@
+# Bulk BCC Fe lattice-constant calibration at P = 0 bar (NPT iso).
+# 10 x 10 x 10 conventional BCC cells = 2000 atoms, periodic in x/y/z.
+# Run from an empty directory, e.g.:
+#   lmp -in in.lattice -var TEMP 500 -var POT_FILE /path/to/PotentialB_Mod3_H3.fs
+
+units metal
+dimension 3
+boundary p p p
+atom_style atomic
+atom_modify map array
+
+# ------------------------------ parameters --------------------------------
+variable TEMP index 500
+variable SEED index 20261228
+variable POT_FILE index ../../mixed_dis/common/potential/PotentialB_Mod3_H3.fs
+variable EQUIL_STEPS index 50000
+variable PROD_STEPS index 100000
+variable SAMPLE_EVERY index 100
+variable A0 index 2.8553
+
+# ------------------------------ BCC Fe supercell --------------------------
+lattice bcc ${A0}
+region bulk block 0 10 0 10 0 10 units lattice
+create_box 3 bulk
+create_atoms 1 box
+
+mass 1 55.845
+mass 2 1.008
+mass 3 55.847
+
+pair_style eam/fs
+pair_coeff * * ${POT_FILE} Fe H Fe
+neigh_modify every 1 delay 0 check yes
+
+thermo 1000
+thermo_style custom step temp pe ke etotal press vol lx ly lz
+thermo_modify flush yes lost warn
+
+# ------------------------------ minimize ----------------------------------
+minimize 1e-10 1e-10 10000 10000
+
+# ------------------------------ NPT equilibration -------------------------
+reset_timestep 0
+timestep 0.001
+velocity all create ${TEMP} ${SEED} mom yes rot no dist gaussian
+fix nptbulk all npt temp ${TEMP} ${TEMP} 0.1 iso 0.0 0.0 1.0
+run ${EQUIL_STEPS}
+
+# ------------------------------ NPT sampling ------------------------------
+# Sampling starts after EQUIL_STEPS; summarize_lattice.py discards the first
+# half of these samples by default and averages the remaining second half.
+variable Lx equal lx
+variable Ly equal ly
+variable Lz equal lz
+variable Tinst equal temp
+variable Pinst equal press
+fix lattseries all ave/time ${SAMPLE_EVERY} 1 ${SAMPLE_EVERY} v_Lx v_Ly v_Lz v_Tinst v_Pinst file lattice_T${TEMP}.dat
+run ${PROD_STEPS}
+
+unfix lattseries
+unfix nptbulk
+
+print "LATTICE_DONE TEMP=${TEMP} A0=${A0}"

@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "angle_id": "u1_v0",
+  "theta_deg": 0.0,
+  "baseline": {
+    "a0_A": 2.8553,
+    "theta_deg": 0.0,
+    "xc_A": 72.3094,
+    "yc_A": 69.9909,
+    "pz_A": 2.4727623354257076,
+    "box_A": [
+      146.87458931394497,
+      141.33013946253647,
+      19.78209868340566
+    ],
+    "data_file": "mixed_dis/baseline/u1_v0/relaxed0_ref.data",
+    "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
+    "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json"
+  },
+  "site": {
+    "selection": "max_Eb",
+    "kind": "O",
+    "idx": 7,
+    "Eb_eV": 0.26086231,
+    "r_final_A": 1.6541,
+    "x_A": 73.9193,
+    "y_A": 69.6112,
+    "z_A": 1.65744
+  },
+  "temperatures_K": [
+    400,
+    500,
+    600
+  ],
+  "runs": [
+    {
+      "schema": 1,
+      "angle_id": "u1_v0",
+      "theta_deg": 0.0,
+      "temperature_K": 400,
+      "seed": 200400,
+      "a0_A": 2.8553,
+      "a_T_A": 2.8624989022826,
+      "scale_s": 1.002521242,
+      "timestep_ps": 0.0005,
+      "core": {
+        "x_A": 72.3094,
+        "y_A": 69.9909,
+        "x_scaled_A": 72.4917094962748,
+        "y_scaled_A": 70.1673639966978
+      },
+      "site": {
+        "selection": "max_Eb",
+        "kind": "O",
+        "idx": 7,
+        "Eb_eV": 0.26086231,
+        "r_final_A": 1.6541,
+        "x_A": 73.9193,
+        "y_A": 69.6112,
+        "z_A": 1.65744,
+        "x_scaled_A": 74.10566844377061,
+        "y_scaled_A": 69.7867066811104,
+        "z_scaled_A": 1.66161880734048
+      },
+      "baseline": {
+        "a0_A": 2.8553,
+        "theta_deg": 0.0,
+        "xc_A": 72.3094,
+        "yc_A": 69.9909,
+        "pz_A": 2.4727623354257076,
+        "box_A": [
+          146.87458931394497,
+          141.33013946253647,
+          19.78209868340566
+        ],
+        "data_file": "mixed_dis/baseline/u1_v0/relaxed0_ref.data",
+        "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
+        "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json"
+      },
+      "simulation": {
+        "equil_steps": 40000,
+        "prod_steps": 400000,
+        "h_dump_every": 200,
+        "all_dump_every": 40000,
+        "dt_ps": 0.0005,
+        "tdamp_ps": 0.05
+      },
+      "inputs": {
+        "summary_max_csv": "mixed_dis/analysis/results/summary_max.csv",
+        "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json",
+        "a_T_csv": "lattice/a_T.csv"
+      }
+    },
+    {
+      "schema": 1,
+      "angle_id": "u1_v0",
+      "theta_deg": 0.0,
+      "temperature_K": 500,
+      "seed": 201500,
+      "a0_A": 2.8553,
+      "a_T_A": 2.8650614769266,
+      "scale_s": 1.003418722,
+      "timestep_ps": 0.0005,
+      "core": {
+        "x_A": 72.3094,
+        "y_A": 69.9909,
+        "x_scaled_A": 72.55660573658679,
+        "y_scaled_A": 70.23017942962979
+      },
+      "site": {
+        "selection": "max_Eb",
+        "kind": "O",
+        "idx": 7,
+        "Eb_eV": 0.26086231,
+        "r_final_A": 1.6541,
+        "x_A": 73.9193,
+        "y_A": 69.6112,
+        "z_A": 1.65744,
+        "x_scaled_A": 74.1720095371346,
+        "y_scaled_A": 69.84918134088639,
+        "z_scaled_A": 1.66310632659168
+      },
+      "baseline": {
+        "a0_A": 2.8553,
+        "theta_deg": 0.0,
+        "xc_A": 72.3094,
+        "yc_A": 69.9909,
+        "pz_A": 2.4727623354257076,
+        "box_A": [
+          146.87458931394497,
+          141.33013946253647,
+          19.78209868340566
+        ],
+        "data_file": "mixed_dis/baseline/u1_v0/relaxed0_ref.data",
+        "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
+        "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json"
+      },
+      "simulation": {
+        "equil_steps": 40000,
+        "prod_steps": 400000,
+        "h_dump_every": 200,
+        "all_dump_every": 40000,
+        "dt_ps": 0.0005,
+        "tdamp_ps": 0.05
+      },
+      "inputs": {
+        "summary_max_csv": "mixed_dis/analysis/results/summary_max.csv",
+        "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json",
+        "a_T_csv": "lattice/a_T.csv"
+      }
+    },
+    {
+      "schema": 1,
+      "angle_id": "u1_v0",
+      "theta_deg": 0.0,
+      "temperature_K": 600,
+      "seed": 202600,
+      "a0_A": 2.8553,
+      "a_T_A": 2.8679274451839905,
+      "scale_s": 1.0044224583,
+      "timestep_ps": 0.0005,
+      "core": {
+        "x_A": 72.3094,
+        "y_A": 69.9909,
+        "x_scaled_A": 72.62918530619802,
+        "y_scaled_A": 70.30043183662947
+      },
+      "site": {
+        "selection": "max_Eb",
+        "kind": "O",
+        "idx": 7,
+        "Eb_eV": 0.26086231,
+        "r_final_A": 1.6541,
+        "x_A": 73.9193,
+        "y_A": 69.6112,
+        "z_A": 1.65744,
+        "x_scaled_A": 74.2462050218152,
+        "y_scaled_A": 69.91905262921297,
+        "z_scaled_A": 1.6647699592847522
+      },
+      "baseline": {
+        "a0_A": 2.8553,
+        "theta_deg": 0.0,
+        "xc_A": 72.3094,
+        "yc_A": 69.9909,
+        "pz_A": 2.4727623354257076,
+        "box_A": [
+          146.87458931394497,
+          141.33013946253647,
+          19.78209868340566
+        ],
+        "data_file": "mixed_dis/baseline/u1_v0/relaxed0_ref.data",
+        "potential_file": "mixed_dis/common/potential/PotentialB_Mod3_H3.fs",
+        "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json"
+      },
+      "simulation": {
+        "equil_steps": 40000,
+        "prod_steps": 400000,
+        "h_dump_every": 200,
+        "all_dump_every": 40000,
+        "dt_ps": 0.0005,
+        "tdamp_ps": 0.05
+      },
+      "inputs": {
+        "summary_max_csv": "mixed_dis/analysis/results/summary_max.csv",
+        "baseline_case_json": "mixed_dis/baseline/u1_v0/case.json",
+        "a_T_csv": "lattice/a_T.csv"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+runs/
+lattice/runs/
+local_tests/
+logs/
+*.dump
+*.log
+*.restart
+*.out
+*.err
+__pycache__/
+*.pyc
+!lattice/a_T.csv
+!hpc/tasklist.csv
