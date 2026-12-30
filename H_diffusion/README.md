@@ -64,7 +64,7 @@ H_diffusion/
 
 ## 3. 流程
 
-### 2.1 体相晶格常数标定（模块 A）
+### 3.1 体相晶格常数标定（模块 A）
 
 ```bash
 cd H_diffusion/hpc
@@ -85,11 +85,11 @@ T_K, a_T_A, scale_s, a_std_A, n_samples, temp_avg_K, press_avg_bar
 
 当前 [a_T.csv](lattice/a_T.csv) 结果：
 
-| T_K | a_T_A | scale_s | a_std_A | n_samples | temp_avg_K | press_avg_bar |
-|---:|---:|---:|---:|---:|---:|---:|
-| 400 | 2.862499 | 1.002521 | 0.001411 | 501 | 399.74 | 9.71 |
-| 500 | 2.865061 | 1.003419 | 0.001404 | 501 | 500.17 | 5.20 |
-| 600 | 2.867927 | 1.004422 | 0.001440 | 501 | 600.54 | -7.08 |
+| T_K |    a_T_A |  scale_s |  a_std_A | n_samples | temp_avg_K | press_avg_bar |
+| --: | -------: | -------: | -------: | --------: | ---------: | ------------: |
+| 400 | 2.862499 | 1.002521 | 0.001411 |       501 |     399.74 |          9.71 |
+| 500 | 2.865061 | 1.003419 | 0.001404 |       501 |     500.17 |          5.20 |
+| 600 | 2.867927 | 1.004422 | 0.001440 |       501 |     600.54 |         -7.08 |
 
 `common/scale_from_aT.py` 提供 `get_scale(temp, csv_path)` 和命令行：
 
@@ -97,7 +97,7 @@ T_K, a_T_A, scale_s, a_std_A, n_samples, temp_avg_K, press_avg_bar
 python common/scale_from_aT.py --temp 500
 ```
 
-### 2.2 生成 case 与 tasklist（模块 B）
+### 3.2 生成 case 与 tasklist（模块 B）
 
 ```bash
 cd H_diffusion
@@ -122,18 +122,18 @@ python common/prepare_case.py --angle u1_v0
 
 默认参数（可在 LAMMPS/`slurm` 提交时用环境变量覆盖）：
 
-| 参数 | 默认 | 说明 |
-|---|---:|---|
-| `TEMP` | 400 | 目标温度 K |
-| `SCALE` | 1.0 | `a(T)/a0`，由 `a_T.csv` 给出 |
-| `SEED` | 12345 | 速度初始化种子，`prepare_case` 为每个 angle×T 生成唯一值 |
-| `X_H,Y_H,Z_H` | 73.9193, 69.6112, 1.65744 | 0 K 最强位点（未缩放） |
-| `EQUIL_STEPS` | 40000 | 20 ps NVT 预平衡 |
-| `PROD_STEPS` | 800000 | 400 ps NVT 采样（dt = 0.0005 ps） |
-| `H_DUMP_EVERY` | 200 | 0.1 ps，单氢解包轨迹 |
-| `ALL_DUMP_EVERY` | 40000 | 20 ps，全原子快照（DXA 检查） |
+| 参数               |                      默认 | 说明                                                        |
+| ------------------ | ------------------------: | ----------------------------------------------------------- |
+| `TEMP`           |                       400 | 目标温度 K                                                  |
+| `SCALE`          |                       1.0 | `a(T)/a0`，由 `a_T.csv` 给出                            |
+| `SEED`           |                     12345 | 速度初始化种子，`prepare_case` 为每个 angle×T 生成唯一值 |
+| `X_H,Y_H,Z_H`    | 73.9193, 69.6112, 1.65744 | 0 K 最强位点（未缩放）                                      |
+| `EQUIL_STEPS`    |                     40000 | 20 ps NVT 预平衡                                            |
+| `PROD_STEPS`     |                    800000 | 400 ps NVT 采样（dt = 0.0005 ps）                           |
+| `H_DUMP_EVERY`   |                       200 | 0.1 ps，单氢解包轨迹                                        |
+| `ALL_DUMP_EVERY` |                     40000 | 20 ps，全原子快照（DXA 检查）                               |
 
-### 2.3 超算运行（模块 C）
+### 3.3 超算运行（模块 C）
 
 上传 `H_diffusion/`，并保证同级目录可访问
 `mixed_dis/common/potential/PotentialB_Mod3_H3.fs`、
@@ -153,7 +153,7 @@ bash submit_h_md.sh        # 按 tasklist.csv 行数自动提交 --array=0-(N-1)
 `EQUIL_STEPS`、`PROD_STEPS`、`H_DUMP_EVERY`、`ALL_DUMP_EVERY`。当前 `u1_v0` 的
 `tasklist.csv` 有 3 行（400/500/600 K）。
 
-### 2.4 本地后处理（模块 D）
+### 3.4 本地后处理（模块 D）
 
 下载 `runs/<angle>/T<T>/` 的 `H_traj.dump`、`msd_H.dat`、`log.lammps`（以及 `case.json`）
 后：
@@ -190,7 +190,98 @@ python analysis/analyze_h_msd.py --angle u1_v0 --no-fit-line
    `compute msdH gpH msd` 未使用 `com yes`。`msd_H.dat` 的 4 列顺序为
    `[x, y, z, total]`（已用 `H_traj.dump` 核对）。
 
-## 4. LAMMPS 模板核对（模块 B 要点）
+## 4. 各模块输入与输出文件
+
+### 4.1 模块 A：体相晶格常数标定
+
+| 输入文件                                                             | 用途                                                                       |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `lattice/in.lattice`                                               | 10×10×10 BCC Fe 超胞，最小化后做 400/500/600 K、P=0 bar NPT `iso` 标定 |
+| `mixed_dis/common/potential/PotentialB_Mod3_H3.fs`                 | 势函数，经 `-var POT_FILE` 传入                                          |
+| `hpc/run_lattice.slurm`、`hpc/submit_lattice.sh`、`hpc/env.sh` | 超算提交、LAMMPS 环境和汇总流程                                            |
+
+| 输出文件                                         | 说明                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| `lattice/runs/T{400,500,600}/lattice_T<T>.dat` | 每温度 NPT 采样段时间序列：`TimeStep, Lx, Ly, Lz, Temp, Press`  |
+| `lattice/runs/T{400,500,600}/log.lammps`       | 对应 LAMMPS 日志                                                  |
+| `lattice/a_T.csv`                              | 由 `summarize_lattice.py` 汇总的 `a(T)`、`scale_s` 及统计量 |
+| `hpc/logs/h_lattice_<jobid>.{out,err}`         | 超算作业 stdout/stderr                                            |
+
+`lattice/summarize_lattice.py` 的输入是 `lattice/runs/T*/lattice_T*.dat`，输出是
+`lattice/a_T.csv`；`common/scale_from_aT.py` 只读取 `lattice/a_T.csv`。
+
+### 4.2 模块 B：case 生成与单氢 NVT-MSD 模拟
+
+**Python 配置阶段（`common/prepare_case.py`）**
+
+| 输入文件                                         | 用途                                                |
+| ------------------------------------------------ | --------------------------------------------------- |
+| `mixed_dis/analysis/results/summary_max.csv`   | 取该角度结合能最高的 H 位点 `max_*` 字段          |
+| `mixed_dis/baseline/<angle>/case.json`         | 取位错芯 `xc/yc`、`pz`、盒子长度、`theta_deg` |
+| `mixed_dis/baseline/<angle>/relaxed0_ref.data` | 读取缩放前盒子边界 `xlo/xhi/ylo/yhi/zlo/zhi`      |
+| `lattice/a_T.csv`                              | 按温度读取 `scale_s`                              |
+
+| 输出文件                        | 说明                                                                             |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `cases/<angle>/case.json`     | 角度级配置：基线、最强位点、各温度缩放后的插入坐标和位错芯坐标                   |
+| `runs/<angle>/case.json`      | `cases/<angle>/case.json` 的副本，便于随运行结果一起下载                       |
+| `runs/<angle>/T<T>/case.json` | 单次运行自描述配置：温度、seed、`scale_s`、缩放坐标、模拟步数                  |
+| `hpc/tasklist.csv`            | Slurm 数组任务表：`task_id,angle,temperature_K,seed,scale,x_H,y_H,z_H,run_dir` |
+
+**LAMMPS 模拟阶段（`common/run_H_md.in`）**
+
+| 输入                                                                  | 用途                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `mixed_dis/baseline/<angle>/relaxed0_ref.data`                      | 基线位错构型，经 `-var DATA_FILE` 传入，作为 `read_data` 输入  |
+| `mixed_dis/common/potential/PotentialB_Mod3_H3.fs`                  | 势函数，经 `-var POT_FILE` 传入                                  |
+| `-var` 参数：`TEMP SCALE SEED X_H Y_H Z_H`                        | 温度、缩放因子、随机种子、0 K 最强 H 位点坐标                      |
+| `-var` 参数：`EQUIL_STEPS PROD_STEPS H_DUMP_EVERY ALL_DUMP_EVERY` | 预平衡/生产步数与轨迹输出间隔                                      |
+| `runs/<angle>/T<T>/case.json`                                       | 不被 LAMMPS 直接读取；供后处理和结果溯源使用，参数与 tasklist 一致 |
+
+| 输出文件（位于 `runs/<angle>/T<T>/`） | 说明                                                                        |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `log.lammps`                          | LAMMPS 日志，包含 thermo、`Dangerous builds`、`Neighbor list builds` 等 |
+| `msd_H.dat`                           | `fix ave/time` 输出的 H MSD 时间序列，列顺序 `TimeStep, x, y, z, total` |
+| `H_traj.dump`                         | 单氢高频解包轨迹：`id type xu yu zu vx vy vz`                             |
+| `all_check.dump`                      | 全原子低频快照：`id type xu yu zu`，用于 OVITO/DXA 检查位错芯             |
+| `final.restart`                       | 生产结束时的 restart 文件，用于续算                                         |
+
+### 4.3 模块 C：超算 Slurm 脚本
+
+| 输入文件                                                             | 用途                                                                           |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `hpc/env.sh`                                                       | 加载 `lammps-2Aug2023-openmpi` 环境，设置 `OMP_NUM_THREADS=1`、`LMP_CMD` |
+| `hpc/run_lattice.slurm`、`hpc/submit_lattice.sh`                 | 运行模块 A 标定并汇总 `a_T.csv`                                              |
+| `hpc/run_h_md.slurm`、`hpc/submit_h_md.sh`、`hpc/tasklist.csv` | 按 tasklist 提交 angle×温度数组任务                                           |
+| `common/run_H_md.in` 及其 `-var` 参数                            | 每个数组任务调用的 LAMMPS 模板                                                 |
+| `mixed_dis` 中的势函数和 `relaxed0_ref.data`                     | 每个 MD 任务的物理输入                                                         |
+
+| 输出文件                                    | 说明                                  |
+| ------------------------------------------- | ------------------------------------- |
+| `hpc/logs/h_lattice_<jobid>.{out,err}`    | 模块 A 作业日志                       |
+| `hpc/logs/h_md_<jobid>_<array>.{out,err}` | 模块 C 数组任务作业日志               |
+| `lattice/runs/T*/`、`lattice/a_T.csv`   | `run_lattice.slurm` 触发模块 A 产出 |
+| `runs/<angle>/T<T>/` 下全部模拟产出       | `run_h_md.slurm` 触发模块 B 产出    |
+
+### 4.4 模块 D：后处理与诊断
+
+| 输入文件                                                       | 用途                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------ |
+| `runs/<angle>/T<T>/H_traj.dump`                              | 计算 H 脱钉距离 `r(t)`、轨迹图，并校验 `msd_H.dat` |
+| `runs/<angle>/T<T>/msd_H.dat`                                | 读取总 MSD 与 x/y/z 分量，做线性拟合得到 D             |
+| `runs/<angle>/T<T>/log.lammps`                               | 日志 QC 和生产阶段温度/势能统计                        |
+| `runs/<angle>/T<T>/case.json` 或 `cases/<angle>/case.json` | 读取 `scale_s`、缩放后位错芯坐标、时间步长           |
+| `lattice/a_T.csv`                                            | 当 `case.json` 缺少 `scale_s` 时的回退来源         |
+
+| 输出文件                                             | 说明                                                                   |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `runs/<angle>/T<T>/analysis/analysis_summary.json` | 单次运行全部指标：QC、温度/势能统计、脱钉距离、MSD 拟合 D/R²          |
+| `runs/<angle>/T<T>/analysis/msd_fit.png`           | 总 MSD、x/y/z 分量、拟合区间与拟合线（`--no-fit-line` 可隐藏拟合线） |
+| `runs/<angle>/T<T>/analysis/r_core_vs_time.png`    | H 到缩放后位错芯的径向距离和 10/30/45 Å 阈值                          |
+| `runs/<angle>/T<T>/analysis/h_trajectory_xy.png`   | 相对位错芯的 H 平面轨迹                                                |
+| `runs/<angle>/summary.csv`                         | 角度模式下跨温度汇总表；单次运行模式写到运行目录或 `--out-dir`       |
+
+## 5. LAMMPS 模板核对（模块 B 要点）
 
 `common/run_H_md.in` 的执行顺序：
 

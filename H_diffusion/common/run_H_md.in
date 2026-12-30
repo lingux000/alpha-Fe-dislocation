@@ -71,9 +71,9 @@ print "SELF_CHECK bounds_after xlo=${xlo_after} xhi=${xhi_after} ylo=${ylo_after
 # ------------------------------ insert one H ------------------------------
 # change_box scales about the box center, so map the 0 K fractional position
 # through the same center-preserving transform instead of scaling from origin.
-variable xins equal v_xlo_after + ${SCALE}*(v_X_H - v_xlo_before)
-variable yins equal v_ylo_after + ${SCALE}*(v_Y_H - v_ylo_before)
-variable zins equal v_zlo_after + ${SCALE}*(v_Z_H - v_zlo_before)
+variable xins equal v_xlo_after+${SCALE}*(v_X_H-v_xlo_before)
+variable yins equal v_ylo_after+${SCALE}*(v_Y_H-v_ylo_before)
+variable zins equal v_zlo_after+${SCALE}*(v_Z_H-v_zlo_before)
 create_atoms 2 single $(v_xins) $(v_yins) $(v_zins) units box
 
 group gpshell type 3

@@ -6,8 +6,10 @@ For each run directory (runs/<angle>/T<T>/) this script:
   * checks log health (Dangerous builds, neighbor builds, ERROR/WARNING/Lost atoms);
   * extracts production temperature/potential-energy statistics and linear drift;
   * computes H distance from the scaled dislocation core and detach thresholds;
-  * fits MSD(t) = 6 D t and writes MSD / detachment / trajectory figures;
-  * writes analysis_summary.json, summary.csv and PNG figures.
+  * fits MSD(t) = 6 D t and writes msd_total.png / msd_z_xy.png;
+  * writes analysis_summary.json and summary.csv.
+
+(XY trajectory plotting is decoupled into analysis/plot_h_trajectory.py.)
 
 Examples:
   python analysis/analyze_h_msd.py --angle u1_v0
@@ -90,6 +92,40 @@ def _mean_std(arr):
 def _scale_about_box_center(value, lo, hi, scale):
     center = 0.5 * (float(lo) + float(hi))
     return center + float(scale) * (float(value) - center)
+
+
+def format_line_direction(z1, z2, z3):
+    """Return (plain_text, matplotlib_mathtext) for dislocation line [z1 z2 z3]."""
+    vals = [int(round(float(v))) for v in (z1, z2, z3)]
+    if all(0 <= v <= 9 for v in vals):
+        plain = f"[{vals[0]}{vals[1]}{vals[2]}]"
+        return plain, plain
+    if all(abs(v) <= 9 for v in vals):
+        plain = f"[{vals[0]} {vals[1]} {vals[2]}]"
+        tex_inner = "".join(rf"\bar{{{abs(v)}}}" if v < 0 else str(v) for v in vals)
+        return plain, rf"$[{tex_inner}]$"
+    plain = f"[{vals[0]} {vals[1]} {vals[2]}]"
+    return plain, plain
+
+
+def _resolve_line_direction(base: dict, case_path: Path):
+    """Extract dislocation line indices [z1 z2 z3] from case or baseline case.json."""
+    sources = [base]
+    rel = base.get("baseline_case_json")
+    if rel:
+        rel_path = Path(rel)
+        for root in (H_ROOT.parent, H_ROOT, case_path.parent):
+            cand = rel_path if rel_path.is_absolute() else root / rel_path
+            if cand.is_file():
+                try:
+                    sources.append(json.loads(cand.read_text(encoding="utf-8")))
+                except Exception:
+                    pass
+                break
+    for src in sources:
+        if all(k in src and src[k] is not None for k in ("z1", "z2", "z3")):
+            return format_line_direction(src["z1"], src["z2"], src["z3"])
+    return None, None
 
 
 def read_h_dump(path: Path):
@@ -377,8 +413,19 @@ def load_case_for_run(run_dir: Path, run_temp, cases_root: Path, lattice_csv: Pa
         xc_s = core.get("x_scaled_A", float(xc) * scale)
         yc_s = core.get("y_scaled_A", float(yc) * scale)
     dt = float(rec.get("timestep_ps", case.get("timestep_ps", DEFAULT_DT)))
+    line_dir, line_dir_tex = _resolve_line_direction(base, case_path)
+    if line_dir is None:
+        theta_val = base.get("theta_deg", case.get("theta_deg"))
+        if theta_val is not None:
+            line_dir = f"θ={float(theta_val):g}°"
+            line_dir_tex = line_dir
+        else:
+            line_dir = angle or run_dir.parent.name
+            line_dir_tex = line_dir
     return {
         "angle": angle or run_dir.parent.name,
+        "line_dir": line_dir,
+        "line_dir_tex": line_dir_tex,
         "temperature_K": temp,
         "scale_s": scale,
         "core_x_A": float(xc),
@@ -575,56 +622,46 @@ def analyze_run(run_dir: Path, angle_hint=None, cases_root=DEFAULT_CASES,
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if make_plots:
-        # MSD with linear fit
+        title_prefix = f"{meta['line_dir_tex']}  T={meta['temperature_K']:g} K"
+        msd_xy = msd["x"] + msd["y"]
+
+        # 1) Total MSD (pure total, fit window hidden when show_fit_line=False)
         fig, ax = plt.subplots(figsize=(7.2, 4.6))
-        ax.plot(t_msd, total, color="black", lw=2.0, label="total MSD")
-        ax.plot(t_msd, msd["x"], lw=1.0, alpha=0.75, label="x")
-        ax.plot(t_msd, msd["y"], lw=1.0, alpha=0.75, label="y")
-        ax.plot(t_msd, msd["z"], lw=1.0, alpha=0.75, label="z")
-        ax.axvspan(fit_start, fit_end, color="0.85", alpha=0.5, zorder=0)
-        if show_fit_line and math.isfinite(slope):
-            tfit = np.linspace(fit_start, fit_end, 100)
-            ax.plot(tfit, slope * tfit + intercept, "r--", lw=1.5,
-                    label=f"fit: D={diffusion['D_3D_m2_per_s']:.3e} m$^2$/s, R$^2$={r2:.3f}")
+        ax.plot(t_msd, total, color="#111111", lw=1.8, label="total MSD (3D)")
+        if show_fit_line:
+            ax.axvspan(fit_start, fit_end, color="0.85", alpha=0.5, zorder=0,
+                       label=f"fit window ({fit_start:g}–{fit_end:g} ps)")
+            if math.isfinite(slope):
+                tfit = np.linspace(fit_start, fit_end, 100)
+                ax.plot(tfit, slope * tfit + intercept, "r--", lw=1.6,
+                        label=f"fit: D_3D={diffusion['D_3D_m2_per_s']:.3e} m²/s, R²={r2:.3f}")
         ax.set_xlabel("Time (ps)")
-        ax.set_ylabel("MSD (Å$^2$)")
-        ax.set_title(f"{meta['angle']}  T={meta['temperature_K']:g} K  single-H MSD")
+        ax.set_ylabel("MSD (Å²)")
+        ax.set_title(f"{title_prefix}  total MSD")
         ax.grid(alpha=0.25)
-        ax.legend(fontsize=8, loc="best")
+        ax.legend(fontsize=8.5, loc="best")
         fig.tight_layout()
-        fig.savefig(out_dir / "msd_fit.png", dpi=180)
+        fig.savefig(out_dir / "msd_total.png", dpi=180)
         plt.close(fig)
 
-        # H-core radial distance
-        fig, ax = plt.subplots(figsize=(7.2, 4.2))
-        ax.plot(t_dump, r, color="tab:blue", lw=1.2, label="r(H-core)")
-        for th in THRESHOLDS:
-            ax.axhline(th, color="tab:red" if th == 45.0 else "0.5",
-                       ls="--", lw=0.9, label=f"{th:g} Å")
+        # 2) z (pipe) and xy (x+y combined) MSD
+        fig, ax = plt.subplots(figsize=(7.2, 4.6))
+        ax.plot(t_msd, msd["z"], color="#1f77b4", lw=1.8, label="z (pipe)")
+        ax.plot(t_msd, msd_xy, color="#ff7f0e", lw=1.2, alpha=0.72, label="xy (x+y)")
+        if show_fit_line:
+            ax.axvspan(fit_start, fit_end, color="0.85", alpha=0.5, zorder=0,
+                       label=f"fit window ({fit_start:g}–{fit_end:g} ps)")
+            if math.isfinite(sz):
+                tfit = np.linspace(fit_start, fit_end, 100)
+                ax.plot(tfit, sz * tfit + iz, "r--", lw=1.6,
+                        label=f"fit z: D_z={diffusion['D_z_m2_per_s']:.3e} m²/s, R²={r2z:.3f}")
         ax.set_xlabel("Time (ps)")
-        ax.set_ylabel("r(H – scaled core) (Å)")
-        ax.set_title(f"{meta['angle']}  T={meta['temperature_K']:g} K  core distance "
-                     f"(max={np.max(r):.2f} Å)")
+        ax.set_ylabel("MSD (Å²)")
+        ax.set_title(f"{title_prefix}  z & xy MSD")
         ax.grid(alpha=0.25)
-        ax.legend(fontsize=8, ncol=2, loc="best")
+        ax.legend(fontsize=8.5, loc="best")
         fig.tight_layout()
-        fig.savefig(out_dir / "r_core_vs_time.png", dpi=180)
-        plt.close(fig)
-
-        # XY trajectory relative to the core
-        fig, ax = plt.subplots(figsize=(5.4, 5.4))
-        sc = ax.scatter(dx_core, dy_core, c=t_dump, s=5, cmap="viridis", linewidths=0)
-        ax.plot(dx_core, dy_core, color="0.5", lw=0.4, alpha=0.5)
-        ax.plot(0.0, 0.0, marker="+", color="red", ms=12, mew=2, label="core")
-        ax.set_aspect("equal", adjustable="box")
-        ax.set_xlabel("x – x_core (Å)")
-        ax.set_ylabel("y – y_core (Å)")
-        ax.set_title(f"{meta['angle']}  T={meta['temperature_K']:g} K  H path")
-        fig.colorbar(sc, ax=ax, label="time (ps)")
-        ax.grid(alpha=0.25)
-        ax.legend(fontsize=8, loc="best")
-        fig.tight_layout()
-        fig.savefig(out_dir / "h_trajectory_xy.png", dpi=180)
+        fig.savefig(out_dir / "msd_z_xy.png", dpi=180)
         plt.close(fig)
 
     result = {
@@ -658,7 +695,7 @@ def main(argv=None):
     parser.add_argument("--fit-start-ps", type=float, default=None)
     parser.add_argument("--fit-end-ps", type=float, default=None)
     parser.add_argument("--no-fit-line", action="store_true",
-                        help="hide the linear fit line/interval on the MSD figure "
+                        help="hide the linear fit line and fit window shading on MSD figures "
                              "(fit and summary.csv values are still computed)")
     parser.add_argument("--no-plot", action="store_true")
     args = parser.parse_args(argv)
